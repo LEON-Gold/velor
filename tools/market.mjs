@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const [out, base = "https://leon-gold.github.io/vellor/"] = process.argv.slice(2);
+const [out, base = "https://leon-gold.github.io/velor/"] = process.argv.slice(2);
 if (!out) { console.error("usage: node tools/market.mjs <out dir> [site base]"); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 
