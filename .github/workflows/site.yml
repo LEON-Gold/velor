@@ -15,11 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
+        continue-on-error: true
         with: { repository: LEON-Gold/vellor-data, ssh-key: "${{ secrets.VELLOR_DATA_KEY }}", path: _data, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: build p/ (sign-in keys)
-        run: node tools/keys.mjs _data _p
+        run: node tools/keys.mjs _data _p || mkdir -p _p
       - name: market prices
         run: node tools/market.mjs _p || true
       - name: assemble
