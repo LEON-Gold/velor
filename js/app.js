@@ -83,14 +83,14 @@ const NAV = [["#/", "خانه", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 
   ["#/till", "صندوق و حساب‌ها", "M3 6h18v13H3zM3 10h18M7 15h3M15 15h2", 1, "d"], ["#/expenses", "هزینه‌های مغازه", "M3 7h18v12H3zM3 11h18M16 15h2", 1, "d"], ["#/paysvc", "پی‌ها (اسنپ‌پی، تارا…)", "M3 7h18v10H3zM7 12h4M15 10v4", 1, "d"], ["#/prices", "تعیین قیمت", "M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6", 1, "d"],
   ["#/users", "پنل مدیر", "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z", 1, "d"], ["#/settings", "تنظیمات چاپ", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z", 1, "d"],
   ["#/fi/home", "داشبورد مدیر", "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 4v3h6V4z", 1, "d"], ["#/fi/audit", "هشدارها", "M12 4l9 16H3zM12 10v4M12 17v.5", 1, "d"], ["#/fi", "تحلیل مالی", "M4 20h16M7 16v-4M12 16V8M17 16v-7", 1, "d"], ["#/fi/profit", "سود و نقدینگی", "M4 17l5-5 4 4 7-8M15 8h5v5", 1, "d sub"], ["#/metal", "گردش طلا و انبارگردانی", "M4 18h16M6 18l2-6h8l2 6M9 12l1.5-5h3L15 12", 1, "d"], ["#/log", "تاریخچه‌ی تغییرات", "M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4", 1, "d"],
-  ["#/sync", "همگام‌سازی و پشتیبان", "M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3M20 4v4h-4M4 20v-4h4", 0, "d"], ["#/cats", "دسته‌های کالا", "M4 4h7l9 9-7 7-9-9zM8 8h.01", 1, "d"],
+  ["#/sync", window.vellorDesktop ? "پشتیبان" : "همگام‌سازی و پشتیبان", "M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3M20 4v4h-4M4 20v-4h4", 0, "d"], ["#/cats", "دسته‌های کالا", "M4 4h7l9 9-7 7-9-9zM8 8h.01", 1, "d"],
   ["#/apps", "دانلود برنامه‌ها", "M12 4v11M7 10l5 5 5-5M5 20h14", 0, "d"],
   ["#/help", "راهنما", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.01", 0, "d"], ["#/more", "بیشتر", "M4 6h16M4 12h16M4 18h16", 0, "m"]];
 /* the menu in groups (owner 2026-12-09: «همه بخش‌ها رو مرتب کن»): the 1366 side menu and the 390 «بیشتر» list use the same
    groups in the same order; the 390 bottom bar keeps its four places (items without "d"). Owner-only items stay hidden from sellers. */
 const NAVG = [["کار روزانه", ["#/", "#/invoices", "#/parties"]], ["کالا و طلا", ["#/products", "#/cats", "#/prices", "#/market", "#/melt", "#/metal"]],
   ["پول", ["#/till", "#/paysvc", "#/expenses", "#/report"]], ["مدیر", ["#/fi/home", "#/fi/audit", "#/fi", "#/fi/profit", "#/log", "#/users"]], ["تنظیمات و راهنما", ["#/settings", "#/sync", "#/apps", "#/help"]]];
-const navItem = href => NAV.find(n => n[0] === href), navSeen = n => n && (!n[3] || isOwner());
+const navItem = href => NAV.find(n => n[0] === href), navSeen = n => n && (!n[3] || isOwner()) && !(window.vellorDesktop && n[0] === "#/apps");
 const MORE_T = { "#/users": "پنل مدیر: کاربران و دستگاه‌ها", "#/products": "موجودی" };
 const PAYX = { ...PAY, fx: "ارز به نرخ", disc: "تخفیف ریالی", pl: "سود و زیان انباشته", pct: "درصد" };
 const SYNC = { ok: "همگام", sync: "در حال همگام‌سازی", offline: "بدون اینترنت", error: "خطا", auth: "کلید نامعتبر", local: "فقط این دستگاه" };
@@ -131,7 +131,17 @@ function countUp(root) {
 }
 
 // ---------- first run: connection, owner, sign-in ----------
+/* the Windows app (2026-12-21, owner: «نصب روی ویندوز»): runs offline on one PC, no GitHub; a fresh install starts from a backup file or empty */
+const OFFLINE = !!window.vellorDesktop;
+// the shop's only copy lives on this PC: ask the WebView never to clear it to free space
+if (OFFLINE) navigator.storage?.persist?.().catch(() => {});
 function connectView(msg = "") {
+  if (OFFLINE) { main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<span>حسابداری ولور</span></div>
+    <section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان ولور را از فلش یا هارد انتخاب کنید؛ همه‌ی اطلاعات برمی‌گردد و بعد با نام و رمز خودتان وارد می‌شوید.</p>
+      <label class="btn pri wide"><input type="file" accept=".json,application/json" id="imp0" hidden>انتخاب فایل پشتیبان</label></section>
+    <section class="card"><h2>شروع از صفر</h2><p class="note">فقط اگر هیچ پشتیبانی ندارید.</p><button type="button" class="btn ghost wide" data-act="localonly">شروع بدون پشتیبان</button></section></div>`;
+    $("#imp0").onchange = e => e.target.files[0] && restoreFrom(e.target.files[0], () => { lsSet("vellor.local", "1"); go("#/"); render(); });
+    return; }
   main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<span>حسابداری ولور</span></div>
     <form id="rl" class="card" autocomplete="on"><h2>ورود</h2><p class="note">نام کاربری و رمز خودتان را بنویسید؛ اطلاعات مغازه روی این دستگاه می‌آید و همگام می‌ماند.</p>
     <label class="f wide"><span>نام کاربری</span><input name="n" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label class="f wide"><span>رمز</span><input name="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off"></label>
@@ -1451,7 +1461,7 @@ function exitDlg() {
 }
 function syncView() {
   const i = DB.info();
-  shell("همگام‌سازی و پشتیبان", `<section class="card"><h2>همگام‌سازی دستگاه‌ها</h2>
+  shell(OFFLINE ? "پشتیبان" : "همگام‌سازی و پشتیبان", OFFLINE ? `<div id="bkc"></div>` : `<section class="card"><h2>همگام‌سازی دستگاه‌ها</h2>
     <div class="kv"><span>وضعیت</span><b>${{ ok: "همگام است", sync: "در حال همگام‌سازی…", offline: "اینترنت نیست؛ تغییرها بعداً فرستاده می‌شوند", error: "خطا در همگام‌سازی", auth: "کلید گیت‌هاب معتبر نیست", local: "فقط روی همین دستگاه" }[i.status]}</b></div>
     ${i.lastSync ? `<div class="kv"><span>آخرین همگام‌سازی</span><b>${new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(i.lastSync))}</b></div>` : ""}${i.waiting ? `<div class="kv"><span>در صف ارسال</span><b>${fa(i.waiting)}</b></div>` : ""}
     ${i.connected ? `<div class="quick"><button class="btn pri" data-act="syncnow">همگام‌سازی الان</button>${isOwner() ? `<a class="btn" href="#/users">افزودن دستگاه</a>` : ""}</div><p class="note" id="jl"></p>`
