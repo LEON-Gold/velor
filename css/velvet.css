@@ -271,6 +271,7 @@ body:has(.gate), .lockdlg::backdrop { background: #1F2E24 linear-gradient(rgb(24
 .gate .brand .emb.big, .lockdlg .emb.big { width: 92px; height: 92px; margin-bottom: 8px; }
 .gate .card, .gate.login .card, .lockdlg .card { padding: 26px 26px 24px; gap: 14px; border: 0; border-radius: var(--r); background: var(--surface); box-shadow: 0 2px 3px rgb(8 14 10 / .4), 0 30px 50px -18px rgb(8 14 10 / .75); }
 .gate .card h2, .gate.login .card h2, .lockdlg h2 { margin: 0; font-size: 27px; text-align: right; }
+.gate details.card:not([open]) { display: block; padding-block: 18px; }
 .gate .gfoot .linkbtn { color: #E3C88D; text-decoration: none; } .gate > .note { color: #F2EEE2; } #lg .btn.pri { height: 48px; }
 .pw .eye { border-radius: 6px; }
 @media (min-width: 900px) {
