@@ -8,7 +8,7 @@ on:
     paths: ["desktop/**", "js/**", "css/**", "fonts/**", "index.html", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: windows, cancel-in-progress: true }
+concurrency: { group: "windows-${{ github.sha }}", cancel-in-progress: true }
 env:
   OLD: 48ae6f9d5ad8355bae29c170eaaa3b07a079644c # 1.0.0, the first installer handed over: updating from it is tested too
 jobs:
@@ -42,7 +42,7 @@ jobs:
     needs: build
     strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +55,10 @@ jobs:
         continue-on-error: true
       - shell: pwsh
         run: node desktop/tests/windows.mjs out/old.exe out/new.exe (Get-Content desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+      - name: a PC without internet and without WebView2
+        if: always()
+        shell: pwsh
+        run: node desktop/tests/no-webview.mjs out/old.exe out/new.exe
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.os }}", path: shots, retention-days: 3 }
