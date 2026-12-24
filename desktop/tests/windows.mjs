@@ -24,10 +24,20 @@ const pull = () => { try { execFileSync("taskkill", ["/IM", "vellor.exe", "/F", 
 const gone = () => until(() => running() === 0, 20000);
 
 let app = null;
+const targets = async () => (await fetch("http://127.0.0.1:9222/json", { signal: AbortSignal.timeout(3000) })).json();
+const closed = () => until(async () => { try { await targets(); return false; } catch { return true; } }, 15000); // the WebView of the last run let go of the port
+// The debugging port did not answer: say why in the log instead of guessing from a picture
+const why = async () => { for (const [n, c] of [["webview", "(Get-ItemProperty 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv"], ["port", "netstat -ano | Select-String ':9222' | Out-String"],
+  ["processes", "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'vellor.exe' -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -notmatch '--type=') } | ForEach-Object { $_.Name + ' ' + $_.CommandLine } | Out-String -Width 2000"]]) { try { console.log(`why ${n}: ` + ps(c).slice(0, 2500)); } catch (e) { console.log(`why ${n}: ` + e.message.slice(0, 200)); } }
+  try { console.log("why pages: " + JSON.stringify((await targets()).map(t => [t.type, t.url]))); } catch (e) { console.log("why pages: " + e.message); } };
 async function start() {
-  spawn(EXE(), [], { detached: true, stdio: "ignore", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" } }).unref();
-  const page = await until(async () => (await (await fetch("http://127.0.0.1:9222/json")).json()).find(t => t.type === "page" && /tauri/.test(t.url)), 40000);
-  if (!page) { screen("no-window"); throw new Error("the window did not open"); }
+  await closed(); const exe = EXE(); let page = null;
+  for (let i = 1; i <= 2 && !page; i++) { // the very first WebView of a fresh Windows can be slow, or come up without its port: look at the reason, then once more
+    spawn(exe, [], { detached: true, stdio: "ignore", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" } }).unref();
+    page = await until(async () => (await targets()).find(t => t.type === "page" && /tauri/.test(t.url)), 60000);
+    if (!page) { screen("no-window-" + i); await why(); pull(); await gone(); await closed(); }
+  }
+  if (!page) throw new Error("the window's debugging port did not answer (see why)");
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   let id = 0; const wait = new Map();
   const send = (method, params = {}) => new Promise(r => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
@@ -40,8 +50,10 @@ async function start() {
     if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || "eval failed"); return r.result.result.value; };
   app.send = send;
   app.shot = async n => { const r = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`shots/${n}.png`, Buffer.from(r.result.data, "base64")); };
-  await until(() => app("return !!window.__vellor && document.getElementById('main').innerText.length > 10"));
+  // «در حال باز شدن…» is on the page before the program has drawn anything: wait for the real first page
+  if (!await until(() => app("const m=document.getElementById('main');return !!window.__vellor && m.innerText.length > 10 && !m.innerText.includes('در حال باز شدن')"), 30000)) throw new Error("the first page was not drawn");
 }
+const seen = async sel => { if (!await until(() => app(`return !!document.querySelector(${JSON.stringify(sel)})`))) throw new Error("not on the page: " + sel); };
 const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
 const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))}`;
 const text = () => app("return document.getElementById('main').innerText");
@@ -56,7 +68,7 @@ try {
   // ---------- version 1.0.0, then the new one over it ----------
   install(OLD); check("1.0.0 installs without a question", !!EXE());
   await start();
-  await app("document.querySelector('[data-act=localonly]').click();" + T(500));
+  await seen("[data-act=localonly]"); await app("document.querySelector('[data-act=localonly]').click();"); await seen("#ow");
   await app(set("#ow [name=n]", "مدیر") + set("#ow [name=p]", "۱۳۷۹") + "document.getElementById('ow').requestSubmit();" + T(1500));
   await party("مریم احمدی"); await sleep(1500); pull(); await gone();
   install(NEW);
