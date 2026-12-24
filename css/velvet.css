@@ -275,8 +275,8 @@ body:has(.gate), .lockdlg::backdrop { background: #1F2E24 linear-gradient(rgb(24
 .pw .eye { border-radius: 6px; }
 @media (min-width: 900px) {
   .gate { max-width: 960px; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 90px; padding: 40px 56px; }
-  .gate { row-gap: 0; } .gate > * + *:not(.brand) { margin-top: 20px; } .gate > .brand + * { margin-top: 0; }
-  .gate .brand { grid-column: 1; grid-row: 1 / span 9; align-self: center; justify-items: start; } .gate .brand b { font-size: 168px !important; } .gate .brand span { font-size: 18px; }
+  .gate, .gate.login { row-gap: 0; } .gate > * + *:not(.brand) { margin-top: 20px; } .gate > .brand + * { margin-top: 0; }
+  .gate .brand { grid-column: 1; grid-row: 1 / span 9; align-self: center; height: 0; align-content: center; justify-items: start; } /* it spans empty rows: neither a gap nor its own height may push the form up */ .gate .brand b { font-size: 168px !important; } .gate .brand span { font-size: 18px; }
   .gate > :not(.brand) { grid-column: 2; } .gate:not(:has(.card)) { grid-template-columns: 1fr; }
 }
 

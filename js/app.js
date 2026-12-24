@@ -2084,7 +2084,7 @@ function openHelp(k) {
 function helpView(open) {
   const G = HGROUPS.concat([["سایر", Object.keys(HELP).filter(k => !HGROUPS.some(([, L]) => L.includes(k)))]]).map(([g, L]) => [g, L.filter(helpSeen)]).filter(([, L]) => L.length);
   shell("راهنما", `<p class="note">راهنمای هر بخش برنامه. در هر صفحه هم دکمه‌ی «؟» بالای صفحه راهنمای همان صفحه را باز می‌کند.</p>
-    ${G.map(([g, L]) => `<section class="hgrp"><h2 class="sgrp">${g}</h2>${L.map(k => `<details class="card hcard" id="h-${k}"${k === open ? " open" : ""}><summary><span class="t">${esc(HELP[k].t)}</span>${HELP[k].p && HELP[k].p[0] ? `<span class="s">${esc(HELP[k].p[0])}</span>` : ""}</summary><div class="hbody">${helpBody({ ...HELP[k], p: (HELP[k].p || []).slice(1) })}</div></details>`).join("")}</section>`).join("") || `<p class="empty">هنوز راهنمایی نوشته نشده.</p>`}`);
+    ${G.map(([g, L]) => `<section class="hgrp"><h2 class="sgrp">${g}</h2>${L.map(k => `<details class="card hcard" id="h-${k}"${k === open ? " open" : ""}><summary><span class="t">${esc(HELP[k].t)}</span>${HELP[k].p && HELP[k].p[0] ? `<span class="s">${esc(HELP[k].p[0])}</span>` : ""}</summary><div class="hbody">${helpBody({ ...HELP[k], p: (HELP[k].p || []).slice(1) })}</div></details>`).join("")}</section>`).join("") || `<p class="empty">هنوز راهنمایی نوشته نشده.</p>`}${typeof window.vellorDesktop === "string" ? `<p class="note ver">ولور، نسخه‌ی ${faDigits(window.vellorDesktop.replace(/\./g, "٫"))}</p>` : ""}`);
   if (open) { const e = document.getElementById("h-" + open); if (e) e.scrollIntoView({ block: "start" }); }
 }
 

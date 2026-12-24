@@ -18,7 +18,7 @@ export const login = (u, p) => set("#lg [name=u]", u) + set("#lg [name=p]", p) +
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json" };
 
 /* what the program keeps on the PC lives in this process, so closing the window and opening it again behaves like Windows */
-const NATIVE = `window.vellorDesktop = true; window.__calls = [];
+const NATIVE = `window.vellorDesktop = "1.1.0"; window.__calls = [];
 window.__TAURI__ = { core: { invoke: async (c, body, o) => { window.__calls.push(c); const raw = body instanceof Uint8Array;
   const r = await fetch('/__native/' + c, { method: 'POST', headers: o && o.headers ? { 'x-name': o.headers.name || '', 'x-to': o.headers.to || '' } : {}, body: raw ? body : JSON.stringify(body || {}) });
   if (!r.ok) throw await r.text(); return c === 'bk_own' ? r.arrayBuffer() : r.json(); } } };`;

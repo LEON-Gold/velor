@@ -13,7 +13,6 @@ mod backup;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 #[derive(Default)]
@@ -61,27 +60,15 @@ pub fn run() {
             backup::bk_own
         ])
         .setup(|app| {
-            let reload_i = MenuItem::with_id(app, "reload", "بارگذاری دوباره", true, Some("CmdOrCtrl+R"))?;
-            let ver_i = MenuItem::with_id(app, "ver", format!("نسخه‌ی {}", app.package_info().version), false, None::<&str>)?;
-            let sep = PredefinedMenuItem::separator(app)?;
-            let close_i = MenuItem::with_id(app, "close", "خروج", true, None::<&str>)?;
-            app.set_menu(Menu::with_items(app, &[&Submenu::with_items(app, "ولور", true, &[&reload_i, &sep, &ver_i, &close_i])?])?)?;
-            app.on_menu_event(|app, e| {
-                if let Some(w) = app.get_webview_window("main") {
-                    match e.id().as_ref() {
-                        "reload" => drop(w.eval("location.reload()")),
-                        "close" => drop(w.close()),
-                        _ => {}
-                    }
-                }
-            });
+            // no menu bar (1.1.0): it only repeated the name under the title; the version is on the page «راهنما», F5 loads the page again
+            let mark = format!("window.vellorDesktop = \"{}\";", app.package_info().version);
             let opener = app.handle().clone();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ولور")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(900.0, 600.0)
                 .maximized(true) // a 1366×768 screen is smaller than the size above; never start with the title bar out of reach
-                .initialization_script("window.vellorDesktop = true;")
+                .initialization_script(&mark)
                 .on_navigation(move |u| {
                     if inside(u) {
                         return true;

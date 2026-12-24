@@ -83,6 +83,7 @@ try {
   check("the data of 1.0.0 is still there", (await names()) === "مریم احمدی", await names());
   check("the new screens are the ones shown, not old saved files", await app("return typeof window.vellorClose === 'function'"));
   await sleep(1000); await app.shot("1-home"); screen("1-screen"); await go("#/inv/new"); await app.shot("1-new-invoice"); await go("#/");
+  check("the help page says which version this is", (await go("#/help")).includes("نسخه‌ی " + VERSION.replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]).replaceAll(".", "٫"))); await go("#/");
 
   // ---------- one invoice, printing ----------
   const inv = await app("const D=__vellor.DB,p=D.all('parties')[0],J=await import('./js/jalali.js');const t=J.today();return D.save('invoices',{no:5001,partyId:p.id,day:t,price:97000000,items:[{dir:'out',mode:'r',qty:1,weight:2.4,karat:18,wage:14}],pays:[{dir:'in',method:'cash',amount:5000000}]}).id");
