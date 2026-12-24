@@ -5,8 +5,9 @@ import * as FI from "./fi.js?v=1";
 import * as FC from "./fi-c.js?v=1";
 import * as FD from "./fi-d.js?v=2";
 import * as FE from "./fi-e.js?v=1";
-import { HELP, helpKey } from "./help.js?v=6";
-import * as CH from "./charts.js?v=1";
+import { HELP, helpKey } from "./help.js?v=7";
+import * as CH from "./charts.js?v=2";
+import { mark, wordmark } from "./logo.js?v=1";
 import * as PS from "./paysvc.js?v=2";
 import * as BK from "./bkplan.js?v=1";
 import { num, digits, fa, gr, r0, g3, faDigits, lab, MITHQAL, pctOk, FX, fxName, fxFmt, itemCalc, buyCalc, meltCalc, tradeCalc, invCalc, normalize, addBal, balance, priceOn, period, report, stock, holdings, nidOk, cardOk, latin, tillCalc } from "./calc.js?v=27";
@@ -81,7 +82,7 @@ const back = () => history.length > 1 ? history.back() : go("#/");
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 
 // ---------- the emblem (owner, 2026-11-29: the shop's paper invoice) ----------
-function emblem(cls = "") { return `<img class="emb ${cls}" src="logo.jpg" alt="ولور" width="120" height="120">`; } // the shop's own seal, cut from its paper invoice
+const emblem = mark; // the shop's own mark, js/logo.js
 
 // ---------- layout ----------
 // [href, label, icon path, managers only, where: "" both · "m" phone tabs only · "d" side menu only]
@@ -104,17 +105,14 @@ const PAYX = { ...PAY, fx: "ارز به نرخ", disc: "تخفیف ریالی", 
 const SYNC = { ok: "همگام", sync: "در حال همگام‌سازی", offline: "بدون اینترنت", error: "خطا", auth: "کلید نامعتبر", local: "فقط این دستگاه" };
 const DOT = { ok: "ok", sync: "busy", offline: "warn", error: "bad", auth: "bad", local: "off" };
 let animate = true; // a new page slides in and its numbers count up; a repaint for another device's change stays still
-// light or dark by hand (kept on this device), else as the phone is; the browser bar follows
-function setTheme(t) {
-  lsSet("vellor.theme", t || null); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) { if (!m.dataset.c) m.dataset.c = m.content; m.content = t ? (t === "dark" ? "#141D17" : "#E8ECE7") : m.dataset.c; }
-}
+// dark is the shop's look; light by hand, kept on this device. The browser bar follows
+function setTheme(t) { lsSet("vellor.theme", t); document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#E3E9E2" : "#070D0A"; }
 function shell(title, body, o = {}) {
   const i = DB.info(), h = location.hash || "#/", u = me() || {};
   const on = href => href === "#/" ? h === "#/" || h === "" : (h.startsWith(href) && !(href === "#/fi" && /^#\/fi\/(profit|home|audit|who|sales)/.test(h))) || (href === "#/invoices" && h.startsWith("#/inv/")) || (href === "#/parties" && h.startsWith("#/party/")) || (href === "#/payments" && h.startsWith("#/pay/")) || (href === "#/products" && h.startsWith("#/product/")) || (href === "#/expenses" && h.startsWith("#/expense/")) || (href === "#/fi/home" && /^#\/fi\/(who|sales)/.test(h));
   const link = ([href, t, d, , w]) => `<a href="${href}" class="${w}${on(href) ? " on" : ""}"${on(href) ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${t}</span></a>`;
   const away = NAVG.slice(2).some(([, L]) => L.map(navItem).filter(navSeen).some(n => on(n[0])));
-  main().innerHTML = `<nav class="side${o.noNav ? " nonav" : ""}" aria-label="بخش‌ها"><div class="sbrand">${emblem("sm")}<div><b>ولور</b><span>${esc(shop().name || "گالری ولور")}</span></div></div>
+  main().innerHTML = `<nav class="side${o.noNav ? " nonav" : ""}" aria-label="بخش‌ها"><div class="sbrand">${emblem("sm")}<div>${wordmark()}</div></div>
       <button class="btn pri snew" data-act="newdoc">+ سند جدید</button>
       <div class="snav">${NAVG.map(([g, L], k) => { const V = L.map(navItem).filter(navSeen), cur = V.some(n => on(n[0])), shut = navShut(k, cur, away);
         return V.length ? `<div class="sg${shut ? " shut" : ""}"><button type="button" class="sgrp d" data-act="navg" data-k="${k}" aria-expanded="${!shut}">${g}</button><div class="sgi">${V.map(link).join("")}</div></div>` : ""; }).join("")}${link(navItem("#/more"))}</div>
@@ -146,7 +144,7 @@ const NB = OFFLINE && window.__TAURI__?.core ? window.__TAURI__.core.invoke : nu
 if (OFFLINE) navigator.storage?.persist?.().catch(() => {});
 const restored = () => { lsSet("vellor.local", "1"); go("#/"); render(); };
 function connectView(msg = "") {
-  if (OFFLINE) { main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<b>ولور</b><span>حسابداری گالری</span></div>
+  if (OFFLINE) { main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}${wordmark()}<span>حسابداری گالری</span></div>
     <section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان ولور را از فلش یا هارد انتخاب کنید؛ همه‌ی اطلاعات برمی‌گردد و بعد با نام و رمز خودتان وارد می‌شوید.</p>
       <label class="btn pri wide"><input type="file" accept=".json,application/json" id="imp0" hidden>انتخاب فایل پشتیبان</label></section>
     <section class="card"><h2>شروع از صفر</h2><p class="note">فقط اگر هیچ پشتیبانی ندارید.</p><button type="button" class="btn ghost wide" data-act="localonly">شروع بدون پشتیبان</button></section></div>`;
@@ -156,7 +154,7 @@ function connectView(msg = "") {
       c.innerHTML = `<h2>پشتیبان همین کامپیوتر</h2><p class="note">یک پشتیبان خودکار از ${bkWhen(i.own)} روی همین کامپیوتر هست. اگر فایل روی فلش یا هارد تازه‌تر است، آن را انتخاب کنید.</p><button type="button" class="btn pri wide" data-act="bkown">برگرداندن این پشتیبان</button>`;
       $(".gate .brand").after(c); }).catch(() => {});
     return; }
-  main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<b>ولور</b><span>حسابداری گالری</span></div>
+  main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}${wordmark()}<span>حسابداری گالری</span></div>
     <form id="rl" class="card" autocomplete="on"><h2>ورود</h2><p class="note">نام کاربری و رمز خودتان را بنویسید؛ اطلاعات مغازه روی این دستگاه می‌آید و همگام می‌ماند.</p>
     <label class="f wide"><span>نام کاربری</span><input name="n" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label class="f wide"><span>رمز</span><input name="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off"></label>
     <p class="err" id="rle"></p><button class="btn pri wide">ورود</button></form>
@@ -267,7 +265,7 @@ async function hashPin(pin, salt) {
 }
 async function setPin(u, pin) { const salt = DB.newId() + DB.newId(); return { ...u, salt, pin: await hashPin(pin, salt) }; }
 function ownerSetup() {
-  main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<b>ولور</b><span>حسابداری گالری</span></div>
+  main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}${wordmark()}<span>حسابداری گالری</span></div>
     <form id="ow" class="card"><h2>مدیر مغازه</h2><p class="note">اولین کاربر، مدیر است: همه‌ی بخش‌ها را می‌بیند و فروشنده‌ها را اضافه می‌کند.</p>
     ${field("نام", "n", "", { wide: 1, req: 1 })}${field("رمز", "p", "", { wide: 1, type: "password", ph: "رمز" })}<p class="err"></p><button class="btn pri wide">شروع</button></form></div>`;
   $("#ow").onsubmit = async e => { e.preventDefault(); const f = e.target, n = f.n.value.trim(), p = pw(f.p.value);
@@ -290,7 +288,7 @@ const guess = { get: () => { try { return JSON.parse(lsGet("vellor.tries")) || {
   good: () => { const n = guess.get().n || 0; lsSet("vellor.tries", null); if (n >= 5) setTimeout(() => toast(`پیش از این ورود، ${fa(n)} بار رمز اشتباه زده شده بود`, 1), 400); },
   msg: () => { const s = guess.left(); return s ? `چند بار اشتباه زده شد؛ ${s > 60 ? fa(Math.ceil(s / 60)) + " دقیقه" : fa(s) + " ثانیه"} دیگر دوباره امتحان کنید.` : ""; } };
 function loginView() {
-  main().innerHTML = `<div class="gate login"><div class="brand">${emblem("big")}<b>ولور</b><span>حسابداری گالری</span></div>
+  main().innerHTML = `<div class="gate login"><div class="brand">${emblem("big")}${wordmark()}<span>حسابداری گالری</span></div>
     <form id="lg" class="card" data-us="${esc(usersSig())}" autocomplete="on"><h2>ورود به حساب</h2>
       <label class="f wide lgf"><span>نام کاربری</span><input name="u" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
       <label class="f wide lgf"><span>رمز</span><span class="pw"><input name="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go"><button type="button" class="eye" aria-label="نمایش رمز"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
@@ -322,7 +320,7 @@ function loginView() {
 }
 
 function forgotView(name0 = "") {
-  main().innerHTML = `<div class="gate login"><div class="brand">${emblem("big")}<b>ولور</b><span>حسابداری گالری</span></div>
+  main().innerHTML = `<div class="gate login"><div class="brand">${emblem("big")}${wordmark()}<span>حسابداری گالری</span></div>
     <form id="fg" class="card" autocomplete="on"><h2>فراموشی رمز</h2><p class="note">نام کاربری خودتان را بنویسید؛ بعد جواب سه سؤالی که مدیر برایتان گذاشته را می‌دهید و رمز تازه می‌گذارید.</p>
       <label class="f wide lgf"><span>نام کاربری</span><input name="u" value="${esc(name0)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <div id="fgq"></div><p class="err" aria-live="polite"></p><button class="btn pri wide">ادامه</button></form>
@@ -397,9 +395,10 @@ const effect = (r, g, fxd) => [r ? `${fa(Math.abs(r))} ریال ${r > 0 ? "بد�
   ...Object.entries(fxd || {}).filter(([, v]) => v).map(([k, v]) => `${fxFmt(k, Math.abs(v))} ${fxName(k)} ${v > 0 ? "بدهکار" : "بستانکار"}`)].filter(Boolean).join(" · ") || "تسویه";
 
 // ---------- home ----------
-/* home (1.1.0): the day's gold price lies on the velvet with the things done most often under it; then today as one ruled
-   line of figures, the latest invoices as a ledger, and beside them twelve days of sales, who owes whom, and the stock.
-   A seller sees the price, their own sales, the stock and the latest invoices. */
+/* home (1.2.0): the bust with the shop's mark stands in the middle; on it the stock and the price of a mithqal, under it what is
+   done most often; at its sides the day's gold price, twelve days of sales, today (each line measured against the busiest of
+   those twelve days) and the stock by category; below, the latest invoices and who owes whom. A seller sees the price, their
+   own sales, the stock and the latest invoices. */
 const hello = () => { const h = new Date().getHours(); return h < 5 || h > 19 ? "شب بخیر" : h < 11 ? "صبح بخیر" : h < 14 ? "ظهر بخیر" : "عصر بخیر"; };
 function homeView() {
   const d = day(), price = todayPrice(), S0 = st(), R = report(S0, d, d), mine = me(), own = isOwner(), PR = DB.all("products"), SK = stock(PR, DB.all("invoices"));
@@ -411,26 +410,32 @@ function homeView() {
   const pieces = PR.reduce((a, p) => a + Math.max(0, (SK[p.id] || {}).qty || 0), 0);
   let owed = 0, owe = 0;
   if (own) { const inv = DB.all("invoices"), pay = DB.all("payments"); for (const p of DB.all("parties")) { const b = balance(p.id, inv, pay, p); if (b.r > 0) owed += b.r; else owe -= b.r; } }
-  const tile = (t, v, sub) => `<div class="gt"><small>${t}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
-  shell(`${hello()}، ${mine.name}`, `
-    <section class="tray velvet"><div class="tp"><small>قیمت هر گرم طلای ۱۸ عیار امروز</small><b>${price ? moneyC(price) : "تعیین نشده"}</b>
-        ${price ? `<p><span>مثقال <b>${fa(r0(price * MITHQAL))}</b> ریال</span>${dif ? `<span><b>${fa(Math.abs(dif))}</b> ریال ${dif > 0 ? "بیشتر" : "کمتر"} از قیمت قبلی</span>` : ""}</p>` : `<p>برای فاکتور ریالی، اول قیمت امروز را بنویسید.</p>`}</div>
-      ${PH.length > 2 ? `<div class="tl">${CH.line(PH.map(x => +x.gram), 320, 76)}<small><span>${dstr(PH[PH.length - 1].day)}</span><span>${dstr(PH[0].day)}</span></small></div>` : ""}
+  const best = k => Math.max(...RD.map(x => Math.abs(x[k] || 0)), 0), share = k => { const b = best(k); return b ? Math.max(2, Math.round(Math.abs(R[k] || 0) / b * 100)) : 0; };
+  const tile = (t, v, k, sub) => `<div class="gt" title="${sub}"><small>${t}</small><b>${v}</b><i style="--v:${share(k)}%"></i><span>${sub}</span></div>`;
+  const wt = PR.reduce((a, p) => a + Math.max(0, (SK[p.id] || {}).weight || 0), 0), byCat = {}; for (const p of PR) { const w = Math.max(0, (SK[p.id] || {}).weight || 0); if (w) byCat[p.cat] = (byCat[p.cat] || 0) + w; }
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, w]) => ({ t: catName(k), v: w / wt }));
+  const call = (cls, href, d, t, sub) => `<a class="stg-c ${cls}" href="${href}"><span><b>${t}</b><small>${sub}</small></span><i><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i></a>`;
+  shell(`${hello()}، ${mine.name}`, `${nbWarn()}
+    <div class="deck">
+    <section class="card tray dk-price"><div class="tp"><small>قیمت هر گرم طلای ۱۸ عیار امروز</small><b>${price ? moneyC(price) : "تعیین نشده"}</b>
+        ${price ? (dif ? `<p><b>${fa(Math.abs(dif))}</b> ریال ${dif > 0 ? "بیشتر" : "کمتر"} از قیمت قبلی</p>` : "") : `<p>برای فاکتور ریالی، اول قیمت امروز را بنویسید.</p>`}</div>
+      ${PH.length > 2 ? `<div class="tl">${CH.line(PH.map(x => +x.gram), 320, 84)}<small><span>${dstr(PH[0].day)}</span><span>${dstr(PH[PH.length - 1].day)}</span></small></div>` : ""}</section>
+    <section class="stg" aria-label="کارهای پرتکرار">
+      ${call("a", "#/products", "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", `${fa(pieces)} عدد در مغازه`, `${gr(wt)} گرم طلا`)}
+      ${price ? call("b", own ? "#/prices" : "#/market", "M5 18h14l-3-9H8zM10 9l2-4 2 4", "هر مثقال", `${fa(r0(price * MITHQAL))} ریال`) : ""}
       <div class="home-q"><a class="btn pri" href="#/inv/new">+ فاکتور</a>${own ? `<a class="btn" href="#/prices">تعیین قیمت</a>` : `<a class="btn" href="#/market">بازار</a>`}<a class="btn" href="#/party/new/edit">+ طرف‌حساب</a>${own ? `<a class="btn" href="#/expense/new">+ هزینه</a>` : ""}</div></section>
-    ${nbWarn()}
+    ${own ? `<section class="card today dk-today"><h2>امروز</h2>${CH.lens(fa(R.n), "فاکتور")}<div class="kpis gtiles">
+      ${tile("فروش", moneyC(R.saleR), "saleR", R.saleG ? gr(R.saleG) + " گرم" : "")}
+      ${tile("سود", moneyC(R.profitR), "profitR", `${gr(R.profitG)} گرم طلا`)}
+      ${tile("خرید از مشتری", `${cnt(R.buyG, "g")} <small>گرم</small>`, "buyG", money(R.buyR))}
+      ${tile("هزینه‌ها", moneyC(R.expR), "expR", `${gr(R.expG)} گرم طلا`)}</div><p class="cap">هر خط، امروز را با بیشترین روزِ ۱۲ روز اخیر می‌سنجد.</p></section>
+    <section class="card dk-sales"><div class="ghd"><h2>فروش ۱۲ روز</h2><span class="pill">${money(RD.reduce((a, x) => a + x.saleR, 0))}</span></div>${CH.bars(RD.map(x => x.saleR), days.map(dom), 11, "فروش روزانه", RD.map((x, k) => `${dstr(days[k]).slice(5)}: ${fa(x.saleR)} ریال`))}</section>`
+    : `<section class="card today dk-today"><h2>فروش امروز من</h2>${CH.lens(fa(P.n), "فاکتور")}<div class="kpis gtiles one"><div class="gt"><b>${money(P.saleR)}</b>${P.saleG ? `<small>${gr(P.saleG)} گرم</small>` : ""}</div></div></section>`}
+    ${top.length ? `<section class="card dk-cats"><div class="ghd"><h2>موجودی</h2><a class="lnk" href="#/products">همه</a></div>${CH.arcs(top, fa(wt, 0), "گرم", x => fa(Math.round(x * 100)) + "٪")}</section>` : ""}
+    ${own ? `<section class="card owed dk-owed"><h2>حساب‌ها</h2>${owed || owe ? `<div class="split" aria-hidden="true"><i style="flex:${Math.max(1, Math.round(owed / (owed + owe) * 1000))}"></i><i style="flex:${Math.max(1, Math.round(owe / (owed + owe) * 1000))}"></i></div>` : ""}
+        <a class="kv" href="#/parties"><span><i></i>طلب ما</span><b>${moneyC(owed)}</b></a><a class="kv" href="#/parties"><span><i></i>بدهی ما</span><b>${moneyC(owe)}</b></a></section>` : ""}</div>
     ${low.length ? `<section class="card warnc slim"><h2>موجودی کم: سفارش بدهید</h2>${low.slice(0, 6).map(p => `<p><a href="#/product/${p.id}">${esc(p.name)} <b>${fa(SK[p.id].qty)} عدد</b></a></p>`).join("")}${low.length > 6 ? `<p><a href="#/products">و ${fa(low.length - 6)} کالای دیگر</a></p>` : ""}</section>` : ""}
-    ${own ? `<section class="card today"><h2>امروز</h2><div class="kpis gtiles">
-      ${tile("فروش", moneyC(R.saleR), `${fa(R.n)} فاکتور${R.saleG ? "، " + gr(R.saleG) + " گرم" : ""}`)}
-      ${tile("سود", moneyC(R.profitR), `${cnt(R.profitG, "g")} گرم طلا`)}
-      ${tile("خرید از مشتری", `${cnt(R.buyG, "g")} <small>گرم</small>`, money(R.buyR))}
-      ${tile("هزینه‌ها", moneyC(R.expR), `${gr(R.expG)} گرم طلا`)}</div></section>`
-    : `<section class="card today"><h2>فروش امروز من</h2><div class="kpis gtiles one">${tile(`${fa(P.n)} فاکتور`, money(P.saleR), P.saleG ? gr(P.saleG) + " گرم" : "")}</div></section>`}
-    <div class="half"><section class="card"><div class="ghd"><h2>آخرین فاکتورها</h2>${recent.length ? `<a class="lnk" href="#/invoices">همه</a>` : ""}</div>${recent.length ? `<div class="list" style="margin-top:12px">${recent.map(invRow).join("")}</div>` : `<p class="empty">هنوز فاکتوری ثبت نشده.</p>`}</section>
-      <div class="stack">
-      ${own ? `<section class="card"><div class="ghd"><h2>فروش ۱۲ روز</h2><span class="pill">${money(RD.reduce((a, x) => a + x.saleR, 0))}</span></div>${CH.bars(RD.map(x => x.saleR), days.map(dom), 11, "فروش روزانه", RD.map((x, k) => `${dstr(days[k]).slice(5)}: ${fa(x.saleR)} ریال`))}</section>
-      <section class="card owed"><h2>حساب‌ها</h2>${owed || owe ? `<div class="split" aria-hidden="true"><i style="flex:${Math.max(1, Math.round(owed / (owed + owe) * 1000))}"></i><i style="flex:${Math.max(1, Math.round(owe / (owed + owe) * 1000))}"></i></div>` : ""}
-        <a class="kv" href="#/parties"><span><i></i>طلب ما</span><b>${moneyC(owed)}</b></a><a class="kv" href="#/parties"><span><i></i>بدهی ما</span><b>${moneyC(owe)}</b></a></section>` : ""}
-      <section class="card hstock"><h2>موجودی</h2><a class="kv" href="#/products"><span>تعداد در مغازه</span><b>${cnt(pieces)} <small>عدد</small></b></a><a class="kv" href="#/products"><span>کالای تعریف‌شده</span><b>${fa(PR.length)}</b></a></section></div></div>`, { sub: longDay(d) });
+    <section class="card last"><div class="ghd"><h2>آخرین فاکتورها</h2>${recent.length ? `<a class="lnk" href="#/invoices">همه</a>` : ""}</div>${recent.length ? `<div class="list" style="margin-top:12px">${recent.map(invRow).join("")}</div>` : `<p class="empty">هنوز فاکتوری ثبت نشده.</p>`}</section>`, { sub: longDay(d) });
 }
 const invRow = raw => { const i = invCalc(raw), parts = [i.items.some(l => l.dir !== "in" && !l.ret) && "فروش", i.items.some(l => l.dir === "in" && !l.ret) && "دریافت کالا", i.items.some(l => l.ret) && "مرجوعی", i.buys.length && "خرید از مشتری", i.melt.length && (i.meltBuyR && i.meltSellR ? "خرید و فروش آبشده" : i.meltBuyR ? "خرید آبشده" : i.meltSellR ? "فروش آبشده" : "آبشده"), i.misc.length && "متفرقه", i.fx.length && "ارز", (i.pays.length && !i.items.length && !i.buys.length) && "پول"].filter(Boolean);
   return `<a class="row ir" href="#/inv/${i.id}"><span class="t"><b>${esc(partyName(i.partyId))}</b><em class="tag">${fad(i.no || "")}</em></span>
@@ -1662,7 +1667,7 @@ document.addEventListener("click", async e => {
     case "addrow": { const sec = b.dataset.s, row = blankRow(sec), dd = b.dataset.d; if (dd === "disc") Object.assign(row, { method: "disc", dir: "in" }); else if (dd === "fx") Object.assign(row, { method: "fx", dir: "in", cur: "usd", n: "", rate: "" }); else if (dd === "pctr" || dd === "pctg") Object.assign(row, { method: "pct", u: dd === "pctg" ? "g" : "r", dir: "in", pct: "" }); else if (dd) Object.assign(row, dd === "g" ? { mode: "g", dir: "in" } : { mode: "r", dir: dd }); S.inv[sec].push(row); paintSec(sec); const L = $$(`#sec-${sec} .line`); if (L.length) { L[L.length - 1].scrollIntoView({ block: "center", behavior: "smooth" }); const x = $("input,select", L[L.length - 1]); if (x && sec !== "sale") x.focus({ preventScroll: true }); } break; }
     case "addmodel": { const l = S.inv.recv[+b.dataset.i]; l.models.push({ size: "", qty: 1, weight: "" }); paintSec("recv"); const L = $$(`#sec-recv .line[data-i="${b.dataset.i}"] [name=m_size]`); if (L.length) L[L.length - 1].focus(); break; }
     case "delmodel": S.inv.recv[+b.dataset.i].models.splice(+b.dataset.m, 1); paintSec("recv"); break;
-    case "theme": { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; setTheme(dark ? "light" : "dark"); break; }
+    case "theme": { setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"); break; }
     case "delrow": S.inv[b.dataset.s].splice(+b.dataset.i, 1); paintSec(b.dataset.s); break;
     case "addvar": S.vars.push({ id: DB.newId(), size: "", weight: "", open: "" }); $("#vars").innerHTML = varsHTML(); break;
     case "delvar": S.vars.splice(+b.dataset.i, 1); $("#vars").innerHTML = varsHTML(); break;
@@ -1706,7 +1711,6 @@ document.addEventListener("click", async e => {
     case "mkr": MK.range = b.dataset.k; marketItem(location.hash.split("/")[2]); break;
     case "pmode": { const bw = b.dataset.m === "bw"; lsSet("vellor.print", bw ? "bw" : "c"); $$(".paper").forEach(x => x.classList.toggle("bw", bw)); $$(".pmode button").forEach(x => { const on = (x.dataset.m === "bw") === bw; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); break; }
     case "logout": if (sess.get()) lsSet("vellor.lastUser", sess.get()); sess.set(""); render(); break;
-    case "theme": { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; lsSet("vellor.theme", t); break; }
     case "syncnow": await DB.sync(); syncView(); break;
     case "joinlink": { const L = DB.joinLink(); let ok = false; try { await navigator.clipboard.writeText(L); ok = true; } catch {} if (!ok && navigator.share) { try { await navigator.share({ url: L }); ok = true; } catch {} }
       $("#jl").textContent = ok ? "لینک کپی شد. فقط برای دستگاه‌های خود مغازه بفرستید؛ هر کس این لینک را داشته باشد به حساب‌ها دسترسی دارد." : L; break; }
@@ -2142,7 +2146,7 @@ DB.subscribe(w => { // another device's change, or the sync light: repaint unles
   else if (!me() && $("#lg") && !$("#lg").p.value && $("#lg").dataset.us !== usersSig()) { clearTimeout(rt); rt = setTimeout(render, 150); } // a new user arrived: refresh the list, never while a password is typed
 });
 (async () => {
-  const t = lsGet("vellor.theme"); if (t) document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.theme = lsGet("vellor.theme") || "dark";
   await DB.init(); render();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

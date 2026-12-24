@@ -1,2 +1,2 @@
-// before the first paint: the light or dark look chosen on this device (js/app.js setTheme writes it)
-try { var t = localStorage.getItem("vellor.theme"); if (t) { document.documentElement.dataset.theme = t; document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.dataset.c = m.content; m.content = t === "dark" ? "#141D17" : "#E8ECE7"; }); } } catch (e) {}
+// before the first paint: the look chosen on this device, dark when none is chosen (js/app.js setTheme writes it)
+try { var t = localStorage.getItem("vellor.theme") === "light" ? "light" : "dark"; document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#E3E9E2" : "#070D0A"; } catch (e) {}

@@ -1,11 +1,11 @@
-// The look of 1.1.0 («سینی مخمل»): node tests/look-ui.test.mjs   (Chrome; ports 8931 / 9531)
+// The look of 1.2.0 («نور روی مخمل»): node tests/look-ui.test.mjs   (Chrome; ports 8931 / 9531)
 // Every page at 390, 1024 and 1366 pixels, light and dark, without sideways scrolling; the home page's parts; the menu's
 // groups; and that nothing of the screen's look reaches a printed sheet. Everything here is invented.
 import { open, check, T, set, sleep } from "./harness.mjs";
 const X = await open({ port: 8931 }), { win, errors, blocked, outside, end } = X, LOGGED = "!!document.querySelector('.side')";
 const PAGES = ["#/", "#/invoices", "#/inv/new", "#/parties", "#/party/p1", "#/products", "#/melt", "#/prices", "#/market", "#/till", "#/expenses", "#/paysvc", "#/report", "#/fi", "#/fi/home", "#/fi/profit", "#/fi/audit", "#/metal", "#/log", "#/users", "#/settings", "#/sync", "#/cats", "#/help", "#/more"];
 try {
-  const A = await win(); check("the first page lies on the velvet", /velvet\.webp/.test(await A("return getComputedStyle(document.body).backgroundImage")));
+  const A = await win(); check("the first page stands before the bust, with the shop's own mark and word", /stage\.webp/.test(await A("return getComputedStyle(document.body,'::before').backgroundImage")) && (await A("return document.querySelectorAll('.brand svg.emb path, .brand svg.wordm path').length")) === 2);
   await A("document.querySelector('[data-act=localonly]').click();"); await A.ready("!!document.getElementById('ow')");
   await A(set("#ow [name=n]", "مدیر") + set("#ow [name=p]", "1379") + "document.getElementById('ow').requestSubmit();"); await A.ready(LOGGED);
   await A(`const D=__vellor.DB,t=(await import('./js/jalali.js')).today();for(let k=9;k>=0;k--)D.save('prices',{day:t-k,gram:93000000+k*250000});
@@ -17,11 +17,12 @@ try {
     for (const h of PAGES) { await A.go(h, 130); const [a, b] = await A("const d=document.documentElement;return [d.scrollWidth,d.clientWidth]"); if (a > b) wide.push(`${h} ${a}>${b}`); }
     check(`${PAGES.length} pages at ${w} pixels, ${th}: nothing runs off the side`, !wide.length, wide.join(", ")); }
   await A.size(1366, 768); await A.go("#/", 300);
-  const h = await A(`const q=s=>document.querySelectorAll(s).length,t=s=>(document.querySelector(s)||{}).innerText||'';return {price:t('.tray .tp'),line:q('.tray .gspark .ln'),q:[...document.querySelectorAll('.tray .home-q a')].map(a=>a.getAttribute('href')).join(),
-    fig:q('.today .gt'),bars:q('.gb'),hi:q('.gb.hi'),tip:document.querySelector('.gb.hi').dataset.t,ir:q('.half .row.ir'),low:t('.warnc.slim:not(.bkwarn)'),h1:t('.top h1'),gauge:q('.gring,.ghalf')}`);
-  check("home: the price of the day, its line and what is done most often", /۹۳٬۰۰۰٬۰۰۰/.test(h.price) && /مثقال/.test(h.price) && /۲۵۰٬۰۰۰ ریال کمتر/.test(h.price) && h.line === 1 && h.q === "#/inv/new,#/prices,#/party/new/edit,#/expense/new", JSON.stringify(h));
+  const h = await A(`const q=s=>document.querySelectorAll(s).length,t=s=>(document.querySelector(s)||{}).innerText||'';return {price:t('.tray .tp'),line:q('.tray .gspark .ln'),q:[...document.querySelectorAll('.stg .home-q a')].map(a=>a.getAttribute('href')).join(),
+    fig:q('.today .gt'),bars:q('.gb'),hi:q('.gb.hi'),tip:document.querySelector('.gb.hi').dataset.t,ir:q('.last .row.ir'),low:t('.warnc.slim:not(.bkwarn)'),h1:t('.top h1'),gauge:q('.gring,.ghalf'),call:t('.stg'),lens:t('.lens'),arcs:[...document.querySelectorAll('.arcs li')].map(e=>e.innerText.replace(/\\s+/g,' ')).join('|'),wide:[...document.querySelectorAll('.today .gt > i')].map(e=>e.style.getPropertyValue('--v')).join()}`);
+  check("home: the price of the day, its line and what is done most often", /۹۳٬۰۰۰٬۰۰۰/.test(h.price) && /هر مثقال/.test(h.call) && /عدد در مغازه/.test(h.call) && /۲۵۰٬۰۰۰ ریال کمتر/.test(h.price) && h.line === 1 && h.q === "#/inv/new,#/prices,#/party/new/edit,#/expense/new", JSON.stringify(h));
   check("home: four figures of today, twelve days with today strong and its exact amount", h.fig === 4 && h.bars === 12 && h.hi === 1 && /ریال/.test(h.tip) && h.ir === 9, JSON.stringify(h));
   check("home: a greeting by name, the low stock, no gauges", /بخیر، مدیر/.test(h.h1) && /انگشتر نمونه/.test(h.low) && h.gauge === 0, JSON.stringify(h));
+  check("home: today's lines are measured against the busiest of twelve days, the number of invoices stands in the ring", h.wide.split(",").length === 4 && h.wide.split(",").every(x => /^\d+%$/.test(x) && parseInt(x) <= 100) && /فاکتور/.test(h.lens), JSON.stringify(h));
 
   const shut = () => A("return [...document.querySelectorAll('.side .sg')].map(e=>+e.classList.contains('shut')).join('')"); check("menu: the daily work and the goods are open, the rest folded", (await shut()) === "00111", await shut());
   check("…everything fits a 768-pixel screen", await A("const n=document.querySelector('.snav');return n.scrollHeight<=n.clientHeight+1"));
@@ -31,7 +32,7 @@ try {
   // the sheet of paper keeps its own look: no velvet font, colour or size inside it, on the screen or in print
   await A.go("#/print/inv/i0", 600); const P = `return [...document.querySelectorAll('.paper,.paper *')].map(e=>{const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.color,c.backgroundColor,c.padding,c.lineHeight].join('|')}).join('\\n')`;
   const on = await A(P); await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=true;" + T(120)); const off = await A(P); check("a printed invoice is the same with and without the new look", on.length > 500 && on === off, on.split("\n").map((x, i) => x === off.split("\n")[i] ? "" : x + " ≠ " + off.split("\n")[i]).filter(Boolean).slice(0, 2).join(" / "));
-  await A.size(1366, 677); await A.go("#/help"); check("the help page says the version", /نسخه‌ی ۱٫۱٫۰/.test(await A("return document.querySelector('.ver').textContent")));
+  await A.size(1366, 677); await A.go("#/help"); check("the help page says the version", /نسخه‌ی ۱٫۲٫۰/.test(await A("return document.querySelector('.ver').textContent")));
   check("the look is for the screen only", await A("return document.querySelector('link[href*=\"velvet.css\"]').media") === "screen");
   await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=false;");
   await A("document.querySelector('[data-act=logout]').click();"); await A.ready("!!document.getElementById('lg')"); const [c, m] = await A("const g=document.querySelector('.gate'),t=g.querySelector('#lg').getBoundingClientRect().top,b=g.lastElementChild.getBoundingClientRect().bottom;return [(t+b)/2,innerHeight/2]"); check("sign-in stands in the middle of the page", Math.abs(c - m) < 4, `${c} ${m}`);
