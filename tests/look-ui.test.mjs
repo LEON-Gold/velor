@@ -1,0 +1,38 @@
+// The look of 1.1.0 («سینی مخمل»): node tests/look-ui.test.mjs   (Chrome; ports 8931 / 9531)
+// Every page at 390, 1024 and 1366 pixels, light and dark, without sideways scrolling; the home page's parts; the menu's
+// groups; and that nothing of the screen's look reaches a printed sheet. Everything here is invented.
+import { open, check, T, set, sleep } from "./harness.mjs";
+const X = await open({ port: 8931 }), { win, errors, blocked, outside, end } = X, LOGGED = "!!document.querySelector('.side')";
+const PAGES = ["#/", "#/invoices", "#/inv/new", "#/parties", "#/party/p1", "#/products", "#/melt", "#/prices", "#/market", "#/till", "#/expenses", "#/paysvc", "#/report", "#/fi", "#/fi/home", "#/fi/profit", "#/fi/audit", "#/metal", "#/log", "#/users", "#/settings", "#/sync", "#/cats", "#/help", "#/more"];
+try {
+  const A = await win(); check("the first page lies on the velvet", /velvet\.webp/.test(await A("return getComputedStyle(document.body).backgroundImage")));
+  await A("document.querySelector('[data-act=localonly]').click();"); await A.ready("!!document.getElementById('ow')");
+  await A(set("#ow [name=n]", "مدیر") + set("#ow [name=p]", "1379") + "document.getElementById('ow').requestSubmit();"); await A.ready(LOGGED);
+  await A(`const D=__vellor.DB,t=(await import('./js/jalali.js')).today();for(let k=9;k>=0;k--)D.save('prices',{day:t-k,gram:93000000+k*250000});
+    D.save('products',{id:'g1',code:'101',name:'انگشتر نمونه با یک نام خیلی خیلی بلند برای آزمون',cat:'ring',karat:18,wage:12,minQty:2,variants:[{id:'v1',size:'',weight:3.42,qty:9}]});
+    D.save('parties',{id:'p1',name:'مریم احمدی',kind:'retail',phone:'09120000000'});D.save('parties',{id:'p2',name:'کارگاه نمونه',kind:'supplier'});
+    for(let k=0;k<9;k++)D.save('invoices',{id:'i'+k,no:String(101+k),partyId:k%4?'p1':'p2',day:t-k,price:93000000,seller:'مدیر',items:[{dir:'out',mode:k%4?'r':'g',qty:1,weight:3.42,karat:18,wage:12,productId:'g1',variantId:'v1',desc:'نمونه'}],buys:k===0?[{mode:'r',desc:'کهنه',weight:3.6,karat:18}]:[],pays:[{dir:'in',method:'cash',amount:120000000}]});` + T(300));
+  for (const [w, mob, th] of [[1366, false, "light"], [1024, false, "dark"], [390, true, "light"]]) {
+    await A.size(w, w === 390 ? 844 : 768, mob); await A(`localStorage.setItem('vellor.theme','${th}');document.documentElement.dataset.theme='${th}';`); const wide = [];
+    for (const h of PAGES) { await A.go(h, 130); const [a, b] = await A("const d=document.documentElement;return [d.scrollWidth,d.clientWidth]"); if (a > b) wide.push(`${h} ${a}>${b}`); }
+    check(`${PAGES.length} pages at ${w} pixels, ${th}: nothing runs off the side`, !wide.length, wide.join(", ")); }
+  await A.size(1366, 768); await A.go("#/", 300);
+  const h = await A(`const q=s=>document.querySelectorAll(s).length,t=s=>(document.querySelector(s)||{}).innerText||'';return {price:t('.tray .tp'),line:q('.tray .gspark .ln'),q:[...document.querySelectorAll('.tray .home-q a')].map(a=>a.getAttribute('href')).join(),
+    fig:q('.today .gt'),bars:q('.gb'),hi:q('.gb.hi'),tip:document.querySelector('.gb.hi').dataset.t,ir:q('.half .row.ir'),low:t('.warnc.slim:not(.bkwarn)'),h1:t('.top h1'),gauge:q('.gring,.ghalf')}`);
+  check("home: the price of the day, its line and what is done most often", /۹۳٬۰۰۰٬۰۰۰/.test(h.price) && /مثقال/.test(h.price) && /۲۵۰٬۰۰۰ ریال کمتر/.test(h.price) && h.line === 1 && h.q === "#/inv/new,#/prices,#/party/new/edit,#/expense/new", JSON.stringify(h));
+  check("home: four figures of today, twelve days with today strong and its exact amount", h.fig === 4 && h.bars === 12 && h.hi === 1 && /ریال/.test(h.tip) && h.ir === 9, JSON.stringify(h));
+  check("home: a greeting by name, the low stock, no gauges", /بخیر، مدیر/.test(h.h1) && /انگشتر نمونه/.test(h.low) && h.gauge === 0, JSON.stringify(h));
+
+  const shut = () => A("return [...document.querySelectorAll('.side .sg')].map(e=>+e.classList.contains('shut')).join('')"); check("menu: the daily work and the goods are open, the rest folded", (await shut()) === "00111", await shut());
+  check("…everything fits a 768-pixel screen", await A("const n=document.querySelector('.snav');return n.scrollHeight<=n.clientHeight+1"));
+  await A("document.querySelector('[data-act=navg][data-k=\"2\"]').click();" + T(80)); await A.go("#/invoices"); check("…a group opened by hand stays open on the next page", (await shut()) === "00011", await shut());
+  await A.go("#/users"); check("…and the page's own group is always open", (await shut())[3] === "0", await shut());
+
+  // the sheet of paper keeps its own look: no velvet font, colour or size inside it, on the screen or in print
+  await A.go("#/print/inv/i0", 600); const P = `return [...document.querySelectorAll('.paper,.paper *')].map(e=>{const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.color,c.backgroundColor,c.padding,c.lineHeight].join('|')}).join('\\n')`;
+  const on = await A(P); await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=true;" + T(120)); const off = await A(P); check("a printed invoice is the same with and without the new look", on.length > 500 && on === off, on.split("\n").map((x, i) => x === off.split("\n")[i] ? "" : x + " ≠ " + off.split("\n")[i]).filter(Boolean).slice(0, 2).join(" / "));
+  check("the look is for the screen only", await A("return document.querySelector('link[href*=\"velvet.css\"]').media") === "screen");
+  await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=false;");
+  check("the content rules blocked nothing", blocked.length === 0, blocked.join(" | ").slice(0, 300)); check("nothing went to the internet", outside.length === 0, outside.join()); check("no page errors", errors.length === 0, errors.join(" | "));
+} catch (e) { check("the run finished", false, e.stack); }
+end();

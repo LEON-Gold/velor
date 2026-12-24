@@ -23,6 +23,10 @@ const x = () => { try { execFileSync("taskkill", ["/IM", "vellor.exe"], { stdio:
 const pull = () => { try { execFileSync("taskkill", ["/IM", "vellor.exe", "/F", "/T"], { stdio: "ignore" }); } catch {} }; // like a power cut for the program
 const gone = () => until(() => running() === 0, 20000);
 
+// The newest WebView (seen on Windows 2025, runtime 158) no longer takes the debugging port from the environment, only from
+// Microsoft's documented policy. This is the test machine's own registry; the shop's PC never gets it.
+for (const hive of ["HKCU", "HKLM"]) try { execFileSync("reg", ["add", hive + "\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments", "/v", "vellor.exe", "/t", "REG_SZ", "/d", "--remote-debugging-port=9222", "/f"], { stdio: "ignore" }); } catch { console.log("no policy in " + hive); }
+
 let app = null;
 const targets = async () => (await fetch("http://127.0.0.1:9222/json", { signal: AbortSignal.timeout(3000) })).json();
 const closed = () => until(async () => { try { await targets(); return false; } catch { return true; } }, 15000); // the WebView of the last run let go of the port
@@ -62,6 +66,7 @@ const login = async () => { if (await app("return !!document.querySelector('#lg'
 const party = n => app(`__vellor.DB.save('parties',{name:${JSON.stringify(n)},kind:'retail'});` + T(400));
 const names = () => app("return __vellor.DB.all('parties').map(p=>p.name).sort().join('،')");
 const jsons = d => fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith(".json")) : [];
+const newest = d => jsons(d).map(f => path.join(d, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
 const inside = f => { const j = JSON.parse(fs.readFileSync(f, "utf8")); return Object.values(j.data.parties).map(p => p.name).sort().join("،"); };
 
 try {
@@ -74,10 +79,10 @@ try {
   install(NEW);
   const v = ps(`(Get-Item '${EXE()}').VersionInfo.ProductVersion`); check(`installed over it: version ${VERSION}`, v.startsWith(VERSION), v);
   fs.mkdirSync(STICK, { recursive: true }); fs.mkdirSync(PICK, { recursive: true });
-  await start(); await login();
+  await start(); check("opened, it asks for a password", await app("return !!document.querySelector('#lg') && !document.querySelector('.side')")); await app.shot("0-sign-in"); await login();
   check("the data of 1.0.0 is still there", (await names()) === "مریم احمدی", await names());
   check("the new screens are the ones shown, not old saved files", await app("return typeof window.vellorClose === 'function'"));
-  await sleep(1000); await app.shot("1-home"); screen("1-screen");
+  await sleep(1000); await app.shot("1-home"); screen("1-screen"); await go("#/inv/new"); await app.shot("1-new-invoice"); await go("#/");
 
   // ---------- one invoice, printing ----------
   const inv = await app("const D=__vellor.DB,p=D.all('parties')[0],J=await import('./js/jalali.js');const t=J.today();return D.save('invoices',{no:5001,partyId:p.id,day:t,price:97000000,items:[{dir:'out',mode:'r',qty:1,weight:2.4,karat:18,wage:14}],pays:[{dir:'in',method:'cash',amount:5000000}]}).id");
@@ -101,6 +106,17 @@ try {
   await party("رضا کریمی"); await app("document.querySelector('[data-act=bknow]').click();"); await until(() => jsons(STICK)[0]); await app.shot("4-backup");
   const f1 = jsons(STICK); check("«پشتیبان الان» writes one whole file to a folder with a Persian name", f1.length === 1 && inside(path.join(STICK, f1[0])) === "رضا کریمی،مریم احمدی" && !fs.readdirSync(STICK).some(f => f.endsWith(".part")), f1.join());
 
+  // ---------- by itself, at the shop's hours ----------
+  const later = async h => { await app(`localStorage.setItem('vellor.bkAuto',String(Date.now()-${h}*3600e3));setTimeout(()=>location.reload(),50);`); await sleep(1500); await until(() => app("return !!document.querySelector('.side')")); }; // as if the last one was h hours ago
+  await party("پنج ساعت بعد"); await later(4); await sleep(1500); const n4 = jsons(STICK).length; await later(6);
+  check("every 5 hours a backup goes on the stick by itself, not before", !!await until(() => inside(newest(STICK)).includes("پنج ساعت بعد"), 20000) && n4 === f1.length, `${n4} ${jsons(STICK).join()}`);
+  await party("فلش جدا بود"); fs.renameSync(STICK, STICK + "-"); await later(6); const wn = await until(async () => { await go("#/more"); const t = await go("#/"); return /روی فلش یا هارد ذخیره نشد/.test(t) && t; }, 15000); await app.shot("4-no-stick");
+  check("the stick is not there at its hour: the first page says so, a copy stays on this PC", !!wn && inside(newest(OWN)).includes("فلش جدا بود"));
+  fs.renameSync(STICK + "-", STICK); await app("setTimeout(()=>location.reload(),50);"); await sleep(1500);
+  check("the stick is back: the backup goes on it by itself", !!await until(() => inside(newest(STICK)).includes("فلش جدا بود"), 20000)); await until(() => app("return !!document.querySelector('.side')"));
+  await app("document.querySelector('[data-act=lock]').click();" + T(500)); await app.shot("4-lock"); check("«قفل» covers the page until the password", await app("return !!document.querySelector('.lockdlg[open]') && getComputedStyle(document.querySelector('main')).visibility==='hidden'"));
+  await app(set(".lockdlg [name=p]", "۱۳۷۹") + "document.querySelector('.lockdlg form').requestSubmit();" + T(1200)); check("…and the password opens it", await app("return !document.querySelector('.lockdlg') && !!document.querySelector('.side')"));
+
   // ---------- one window ----------
   spawn(EXE(), [], { detached: true, stdio: "ignore" }).unref(); await sleep(4000);
   check("opening it a second time keeps one program", running() === 1, running());
@@ -110,8 +126,8 @@ try {
   check("× with something new: asks, does not close", running() === 1 && await app("return !!document.querySelector('dialog.exitdlg')"));
   app("document.querySelector('.exitdlg [data-x=bk]').click()").catch(() => {});
   check("«پشتیبان بگیر و خارج شو» closes", await gone());
-  check("…and the backup has the last change", inside(path.join(STICK, jsons(STICK)[0])).includes("سارا نوری"));
-  await start(); await login(); check("after closing, everything is there", (await names()) === "رضا کریمی،سارا نوری،مریم احمدی", await names());
+  check("…and the backup has the last change", inside(newest(STICK)).includes("سارا نوری"));
+  await start(); await login(); check("after closing, everything is there", /رضا کریمی/.test(await names()) && /سارا نوری/.test(await names()) && /فلش جدا بود/.test(await names()), await names());
   x(); check("× with nothing new: closes at once", await gone());
 
   // ---------- trouble ----------

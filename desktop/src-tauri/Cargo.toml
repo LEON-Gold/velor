@@ -1,6 +1,6 @@
 [package]
 name = "vellor"
-version = "1.0.1"
+version = "1.1.0"
 description = "ولور: the Windows app of Vellor gallery's accounting (offline)"
 edition = "2021"
 

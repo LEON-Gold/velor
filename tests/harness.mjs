@@ -69,6 +69,9 @@ export async function open({ port, dev = port + 600, width = 1366, height = 768,
     f.go = async (h, ms = 260) => { await f(`location.hash=${JSON.stringify(h)};` + T(ms)); return f(text); };
     f.file = async (sel, file) => { const { result: { root: d } } = await send("DOM.getDocument", {}, sessionId); const { result: { nodeId } } = await send("DOM.querySelector", { nodeId: d.nodeId, selector: sel }, sessionId); await send("DOM.setFileInputFiles", { nodeId, files: [file] }, sessionId); };
     f.shot = async (file, full) => { const r = await send("Page.captureScreenshot", { format: /png$/.test(file) ? "png" : "jpeg", ...(/png$/.test(file) ? {} : { quality: 82 }), captureBeyondViewport: !!full }, sessionId); fs.writeFileSync(file, Buffer.from(r.result.data, "base64")); };
+    f.media = media => send("Emulation.setEmulatedMedia", { media }, sessionId);
+    f.size = (w, h, mobile = false, scale = 1) => send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: scale, mobile }, sessionId);
+    f.png = async () => Buffer.from((await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }, sessionId)).result.data, "base64");
     f.key = async (key, code, mod = 0) => { for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, code, modifiers: mod, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13 }[key] }, sessionId); };
     f.close = () => send("Target.closeTarget", { targetId });
     await f.ready("!!window.__vellor && !document.getElementById('main').innerText.includes('در حال باز شدن')");

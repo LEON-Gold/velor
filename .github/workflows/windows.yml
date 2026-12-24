@@ -5,7 +5,7 @@ name: windows
 on:
   push:
     branches: ["win-*"]
-    paths: ["desktop/**", "js/**", "css/**", "index.html", ".github/workflows/windows.yml"]
+    paths: ["desktop/**", "js/**", "css/**", "fonts/**", "index.html", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: windows, cancel-in-progress: true }
@@ -21,7 +21,7 @@ jobs:
         with: { fetch-depth: 0 }
       - id: done
         uses: actions/cache@v4
-        with: { path: out, key: "setup-${{ hashFiles('desktop/src-tauri/**', 'desktop/tools/**', 'desktop/package.json', 'js/**', 'css/**', 'index.html') }}" }
+        with: { path: out, key: "setup-${{ hashFiles('desktop/src-tauri/**', 'desktop/tools/**', 'desktop/package.json', 'js/**', 'css/**', 'fonts/**', 'index.html') }}" }
       - if: steps.done.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with: { node-version: 24 }
