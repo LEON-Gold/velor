@@ -395,7 +395,7 @@ const effect = (r, g, fxd) => [r ? `${fa(Math.abs(r))} ریال ${r > 0 ? "بد�
   ...Object.entries(fxd || {}).filter(([, v]) => v).map(([k, v]) => `${fxFmt(k, Math.abs(v))} ${fxName(k)} ${v > 0 ? "بدهکار" : "بستانکار"}`)].filter(Boolean).join(" · ") || "تسویه";
 
 // ---------- home ----------
-/* home (1.2.0): the bust with the shop's mark stands in the middle; on it the stock and the price of a mithqal, under it what is
+/* home (2.0.0): the bust with the shop's mark stands in the middle; on it the stock and the price of a mithqal, under it what is
    done most often; at its sides the day's gold price, twelve days of sales, today (each line measured against the busiest of
    those twelve days) and the stock by category; below, the latest invoices and who owes whom. A seller sees the price, their
    own sales, the stock and the latest invoices. */
