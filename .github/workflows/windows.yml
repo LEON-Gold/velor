@@ -1,0 +1,60 @@
+# Builds the Windows program and tests that very installer on a real Windows (desktop/tests/windows.mjs).
+# Only for this program, now and then: by hand, or when a win-* branch is pushed. It publishes nothing; the tested installer
+# and the screenshots are the run's artifacts for a few days. An unchanged program is not built twice (cache).
+name: windows
+on:
+  push:
+    branches: ["win-*"]
+    paths: ["desktop/**", "js/**", "css/**", "index.html", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: windows, cancel-in-progress: true }
+env:
+  OLD: 48ae6f9d5ad8355bae29c170eaaa3b07a079644c # 1.0.0, the first installer handed over: updating from it is tested too
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: done
+        uses: actions/cache@v4
+        with: { path: out, key: "setup-${{ hashFiles('desktop/src-tauri/**', 'desktop/tools/**', 'desktop/package.json', 'js/**', 'css/**', 'index.html') }}" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop/src-tauri }
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p out && git worktree add ../old "$OLD"
+          export CARGO_TARGET_DIR="$(cygpath -m "$PWD/desktop/src-tauri/target")"
+          b="$CARGO_TARGET_DIR/release/bundle/nsis"
+          (cd desktop && npx -y @tauri-apps/cli@2 build --bundles nsis) && mv "$b"/*-setup.exe out/new.exe
+          (cd ../old/desktop && npx -y @tauri-apps/cli@2 build --bundles nsis) && mv "$b"/*-setup.exe out/old.exe
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: out, retention-days: 3, compression-level: 0 }
+  test:
+    needs: build
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: setup, path: out }
+      - name: a small shop screen (1366×768)
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1366 -Height 768 -Force
+        continue-on-error: true
+      - shell: pwsh
+        run: node desktop/tests/windows.mjs out/old.exe out/new.exe (Get-Content desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.os }}", path: shots, retention-days: 3 }

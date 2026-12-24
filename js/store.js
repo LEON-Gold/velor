@@ -25,12 +25,14 @@ function openDb() {
     r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
   });
 }
-const tx = (store, mode, fn) => new Promise((ok, bad) => { const t = idb.transaction(store, mode), s = t.objectStore(store), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => bad(t.error); });
+// in the Windows app the PC holds the only copy, so a write counts as done only once it is on the disk (a power cut loses nothing)
+const DUR = globalThis.vellorDesktop ? { durability: "strict" } : {};
+const tx = (store, mode, fn) => new Promise((ok, bad) => { const t = idb.transaction(store, mode, DUR), s = t.objectStore(store), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => bad(t.error); });
 const kvGet = k => tx("kv", "readonly", s => s.get(k));
 const kvPut = (k, v) => tx("kv", "readwrite", s => s.put(v, k));
 let saveTimer = 0;
-function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { kvPut("data", data); kvPut("pending", [...pending]); kvPut("pendingPhotos", [...pendingPhotos]); }, 50); }
-async function persistNow() { clearTimeout(saveTimer); await kvPut("data", data); await kvPut("pending", [...pending]); await kvPut("pendingPhotos", [...pendingPhotos]); }
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(() => persistNow().catch(() => emit("saveerr")), 50); }
+export async function persistNow() { clearTimeout(saveTimer); await kvPut("data", data); await kvPut("pending", [...pending]); await kvPut("pendingPhotos", [...pendingPhotos]); }
 
 export async function init() {
   idb = await openDb();

@@ -833,15 +833,6 @@ dialog.help-dlg::backdrop { background: rgb(10 12 18 / .45); }
 .hcard > .hbody { padding: 12px 16px 6px; }
 .mhelp .t svg { stroke: var(--accent); } .mhelp .s { padding-inline-start: 30px; }
 
-/* ---------- دانلود برنامه‌ها (v61, v62 Windows only) ---------- */
-.appc { display: grid; gap: 14px; }
-.apph { display: flex; align-items: center; gap: 14px; }
-.apph h2 { margin: 0 0 2px; }
-.appi { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); }
-.appi svg { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.appm { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 13px; }
-.appdl { min-height: 54px; font-size: 17px; }
-.appst { margin: 0; }
 /* v63: «پی‌ها» page and the report's plain «خلاصه» */
 .plain .sline { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .plain .sline:last-child { border-bottom: 0; }

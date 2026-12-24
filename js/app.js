@@ -5,7 +5,7 @@ import * as FI from "./fi.js?v=1";
 import * as FC from "./fi-c.js?v=1";
 import * as FD from "./fi-d.js?v=2";
 import * as FE from "./fi-e.js?v=1";
-import { HELP, helpKey } from "./help.js?v=4";
+import { HELP, helpKey } from "./help.js?v=5";
 import * as GL from "./glass.js?v=2";
 import * as PS from "./paysvc.js?v=2";
 import { num, digits, fa, gr, r0, g3, faDigits, lab, MITHQAL, pctOk, FX, fxName, fxFmt, itemCalc, buyCalc, meltCalc, tradeCalc, invCalc, normalize, addBal, balance, priceOn, period, report, stock, holdings, nidOk, cardOk, latin, tillCalc } from "./calc.js?v=27";
@@ -84,13 +84,12 @@ const NAV = [["#/", "خانه", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 
   ["#/users", "پنل مدیر", "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z", 1, "d"], ["#/settings", "تنظیمات چاپ", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z", 1, "d"],
   ["#/fi/home", "داشبورد مدیر", "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 4v3h6V4z", 1, "d"], ["#/fi/audit", "هشدارها", "M12 4l9 16H3zM12 10v4M12 17v.5", 1, "d"], ["#/fi", "تحلیل مالی", "M4 20h16M7 16v-4M12 16V8M17 16v-7", 1, "d"], ["#/fi/profit", "سود و نقدینگی", "M4 17l5-5 4 4 7-8M15 8h5v5", 1, "d sub"], ["#/metal", "گردش طلا و انبارگردانی", "M4 18h16M6 18l2-6h8l2 6M9 12l1.5-5h3L15 12", 1, "d"], ["#/log", "تاریخچه‌ی تغییرات", "M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4", 1, "d"],
   ["#/sync", window.vellorDesktop ? "پشتیبان" : "همگام‌سازی و پشتیبان", "M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3M20 4v4h-4M4 20v-4h4", 0, "d"], ["#/cats", "دسته‌های کالا", "M4 4h7l9 9-7 7-9-9zM8 8h.01", 1, "d"],
-  ["#/apps", "دانلود برنامه‌ها", "M12 4v11M7 10l5 5 5-5M5 20h14", 0, "d"],
   ["#/help", "راهنما", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.01", 0, "d"], ["#/more", "بیشتر", "M4 6h16M4 12h16M4 18h16", 0, "m"]];
 /* the menu in groups (owner 2026-12-09: «همه بخش‌ها رو مرتب کن»): the 1366 side menu and the 390 «بیشتر» list use the same
    groups in the same order; the 390 bottom bar keeps its four places (items without "d"). Owner-only items stay hidden from sellers. */
 const NAVG = [["کار روزانه", ["#/", "#/invoices", "#/parties"]], ["کالا و طلا", ["#/products", "#/cats", "#/prices", "#/market", "#/melt", "#/metal"]],
-  ["پول", ["#/till", "#/paysvc", "#/expenses", "#/report"]], ["مدیر", ["#/fi/home", "#/fi/audit", "#/fi", "#/fi/profit", "#/log", "#/users"]], ["تنظیمات و راهنما", ["#/settings", "#/sync", "#/apps", "#/help"]]];
-const navItem = href => NAV.find(n => n[0] === href), navSeen = n => n && (!n[3] || isOwner()) && !(window.vellorDesktop && n[0] === "#/apps");
+  ["پول", ["#/till", "#/paysvc", "#/expenses", "#/report"]], ["مدیر", ["#/fi/home", "#/fi/audit", "#/fi", "#/fi/profit", "#/log", "#/users"]], ["تنظیمات و راهنما", ["#/settings", "#/sync", "#/help"]]];
+const navItem = href => NAV.find(n => n[0] === href), navSeen = n => n && (!n[3] || isOwner());
 const MORE_T = { "#/users": "پنل مدیر: کاربران و دستگاه‌ها", "#/products": "موجودی" };
 const PAYX = { ...PAY, fx: "ارز به نرخ", disc: "تخفیف ریالی", pl: "سود و زیان انباشته", pct: "درصد" };
 const SYNC = { ok: "همگام", sync: "در حال همگام‌سازی", offline: "بدون اینترنت", error: "خطا", auth: "کلید نامعتبر", local: "فقط این دستگاه" };
@@ -133,14 +132,21 @@ function countUp(root) {
 // ---------- first run: connection, owner, sign-in ----------
 /* the Windows app (2026-12-21, owner: «نصب روی ویندوز»): runs offline on one PC, no GitHub; a fresh install starts from a backup file or empty */
 const OFFLINE = !!window.vellorDesktop;
+// the program's own commands (desktop/src-tauri/src): backups to a folder and closing; null in a browser
+const NB = OFFLINE && window.__TAURI__?.core ? window.__TAURI__.core.invoke : null;
 // the shop's only copy lives on this PC: ask the WebView never to clear it to free space
 if (OFFLINE) navigator.storage?.persist?.().catch(() => {});
+const restored = () => { lsSet("vellor.local", "1"); go("#/"); render(); };
 function connectView(msg = "") {
   if (OFFLINE) { main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<span>حسابداری ولور</span></div>
     <section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان ولور را از فلش یا هارد انتخاب کنید؛ همه‌ی اطلاعات برمی‌گردد و بعد با نام و رمز خودتان وارد می‌شوید.</p>
       <label class="btn pri wide"><input type="file" accept=".json,application/json" id="imp0" hidden>انتخاب فایل پشتیبان</label></section>
     <section class="card"><h2>شروع از صفر</h2><p class="note">فقط اگر هیچ پشتیبانی ندارید.</p><button type="button" class="btn ghost wide" data-act="localonly">شروع بدون پشتیبان</button></section></div>`;
-    $("#imp0").onchange = e => e.target.files[0] && restoreFrom(e.target.files[0], () => { lsSet("vellor.local", "1"); go("#/"); render(); });
+    $("#imp0").onchange = e => e.target.files[0] && restoreFrom(e.target.files[0], restored);
+    // the data is gone but the program's own daily copy is still on this PC: offer it first
+    if (NB) NB("bk_info").then(i => { if (!i.own || !$("#imp0") || $("#own0")) return; const c = document.createElement("section"); c.className = "card"; c.id = "own0";
+      c.innerHTML = `<h2>پشتیبان همین کامپیوتر</h2><p class="note">یک پشتیبان خودکار از ${bkWhen(i.own)} روی همین کامپیوتر هست. اگر فایل روی فلش یا هارد تازه‌تر است، آن را انتخاب کنید.</p><button type="button" class="btn pri wide" data-act="bkown">برگرداندن این پشتیبان</button>`;
+      $(".gate .brand").after(c); }).catch(() => {});
     return; }
   main().innerHTML = `<div class="gate"><div class="brand">${emblem("big")}<span>حسابداری ولور</span></div>
     <form id="rl" class="card" autocomplete="on"><h2>ورود</h2><p class="note">نام کاربری و رمز خودتان را بنویسید؛ اطلاعات مغازه روی این دستگاه می‌آید و همگام می‌ماند.</p>
@@ -152,7 +158,7 @@ function connectView(msg = "") {
     <button type="button" class="btn ghost wide" data-act="localonly">فعلاً فقط روی همین دستگاه</button></form></details>
     <section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">کامپیوتر یا دستگاه تازه است؟ فایل پشتیبان ولور را از فلش یا هارد انتخاب کنید؛ همه‌ی اطلاعات بدون اینترنت برمی‌گردد و بعد با نام و رمز خودتان وارد می‌شوید.</p>
       <label class="btn wide"><input type="file" accept=".json,application/json" id="imp0" hidden>انتخاب فایل پشتیبان</label></section></div>`;
-  $("#imp0").onchange = e => e.target.files[0] && restoreFrom(e.target.files[0], () => { lsSet("vellor.local", "1"); go("#/"); render(); });
+  $("#imp0").onchange = e => e.target.files[0] && restoreFrom(e.target.files[0], restored);
   if (msg) $(".adv").open = true;
   $("#rl").onsubmit = async e => { e.preventDefault(); const f = e.target, b = $("button", f), er = $("#rle"), n = normName(f.n.value), pass = pw(f.p.value); er.textContent = "";
     if (!n || !pass) { er.textContent = "نام و رمز را بنویسید."; return; }
@@ -1249,6 +1255,7 @@ function reportView() {
     ${t === "debt" ? `<p class="note">بدهی‌ها همیشه تا امروز است.</p>` : `<div class="seg wide">${[["d", "روزانه"], ["w", "هفتگی"], ["m", "ماهانه"]].map(([x, l]) => `<button data-act="rk" data-k="${x}" class="${k === x ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="pnav"><button class="btn sm" data-act="ro" data-n="-1">قبلی</button><b>${P.label}</b><button class="btn sm" data-act="ro" data-n="1"${off >= 0 ? " disabled" : ""}>بعدی</button></div>`}
     ${body}`);
+  $(".fab")?.remove(); // the round «سند جدید» covered the last numbers of the report at 390
 }
 
 // ---------- melt (owner 2026-12-06: «بخش خرید فروش آبشده») ----------
@@ -1408,14 +1415,43 @@ async function fsPut(k, v) { fsMem[k] = v; try { const d = await FSDB(); await n
 const bkName = () => `vellor-${J.str(day()).replace(/\//g, "-")}.json`;
 async function bkWrite(dir) { const fh = await dir.getFileHandle(bkName(), { create: true }), w = await fh.createWritable(); await w.write(await DB.exportAll()); await w.close(); lsSet("vellor.bkAt", String(Date.now())); lsSet("vellor.bkErr", null); }
 let bkBusy = false;
+/* in the Windows program (2026-12-25) the program writes the files: to the picked folder, and always to its own folder on the
+   PC (last 14). «آخرین پشتیبان» counts only the picked folder: a copy on the same PC is lost together with the PC. */
+const nbSend = async cmd => NB(cmd, new Uint8Array(await (await DB.exportAll()).arrayBuffer()), { headers: { name: bkName() } });
+async function nbWrite() { const t = Date.now(), r = await nbSend("bk_write"); if (r.out) lsSet("vellor.bkAt", String(t)); return r; }
+const chgAt = () => +lsGet("vellor.chg") || 1;
+let nbNext = 0;
+async function nbAuto() { // at most once an hour, only when something changed; the stick's turn waits until it is plugged in
+  if (bkBusy || Date.now() < nbNext || !DB.all("users").length) return; bkBusy = true; nbNext = Date.now() + 60e3;
+  try { const i = await NB("bk_info"), due = t => chgAt() > t && Date.now() - t > 3600e3;
+    if (due(i.own || 0) || (i.there && due(+lsGet("vellor.bkAt") || 0))) { const r = await nbWrite(); if (!r.own || r.out === false) nbNext = Date.now() + 15 * 60e3; }
+  } catch { nbNext = Date.now() + 15 * 60e3; } finally { bkBusy = false; }
+}
+if (NB) setInterval(nbAuto, 5 * 60e3);
 async function autoBackup() { // quietly, at most every 6 hours, only while the folder is still allowed and the drive is plugged in
+  if (NB) return nbAuto();
   if (bkBusy || !window.showDirectoryPicker || Date.now() - (+lsGet("vellor.bkAt") || 0) < 6 * 3600e3 || Date.now() - (+lsGet("vellor.bkTry") || 0) < 15 * 60e3) return;
   bkBusy = true; lsSet("vellor.bkTry", String(Date.now()));
   try { const dir = await fsGet("dir"); if (dir && (await dir.queryPermission({ mode: "readwrite" })) === "granted") await bkWrite(dir); } catch { lsSet("vellor.bkErr", "1"); } finally { bkBusy = false; }
 }
-const bkWhen = () => { const t = +lsGet("vellor.bkAt"); return t ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(t)) : "هنوز گرفته نشده"; };
+const bkWhen = (t = +lsGet("vellor.bkAt")) => { return t ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(t)) : "هنوز گرفته نشده"; };
 async function restoreFrom(file, after) { try { await DB.importAll(file); toast("اطلاعات پشتیبان بالا آمد"); after && after(); } catch { toast("این فایل پشتیبان ولور نیست", 1); } }
+const RESTORE = `<section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان را از فلش یا هارد انتخاب کنید. اطلاعات آن با اطلاعات این دستگاه یکی می‌شود و چیزی پاک نمی‌شود. اینترنت لازم نیست.</p>
+      <label class="btn wide"><input type="file" accept=".json,application/json" id="imp" hidden>انتخاب فایل پشتیبان</label></section>`;
+async function nbCard() {
+  const i = await NB("bk_info").catch(() => ({}));
+  return `<section class="card"><h2>پشتیبان روی فلش یا هارد</h2><p class="note">یک فایل از همه‌ی اطلاعات و عکس‌ها. اگر کامپیوتر عوض شد یا خراب شد، با همین فایل همه‌چیز بدون اینترنت برمی‌گردد.</p>
+    <div class="kv"><span>آخرین پشتیبان</span><b>${bkWhen()}</b></div>
+    ${i.dir ? `<div class="kv"><span>پوشه‌ی پشتیبان</span><b dir="ltr">${esc(i.dir)}</b></div>
+      <p class="note">${i.there ? "خودکار ذخیره می‌شود؛ هر روز یک فایل جدا. اگر فلش جدا باشد، دفعه‌ی بعد که وصل شد ادامه می‌دهد." : "<b>این پوشه الان پیدا نمی‌شود؛ فلش یا هارد را وصل کنید.</b>"}</p>
+      <div class="quick"><button class="btn pri" data-act="bknow">پشتیبان الان</button><button class="btn ghost" data-act="bkpick">عوض کردن پوشه</button><button class="btn ghost" data-act="bksave">ذخیره در جای دیگر</button></div>`
+      : `<button class="btn pri wide" data-act="bkpick">انتخاب فلش یا هارد برای پشتیبان</button><p class="note">یک بار پوشه‌ای روی فلش یا هارد انتخاب کنید؛ از آن به بعد خودکار پشتیبان می‌گیرد.</p>
+        <button class="btn ghost wide" data-act="bksave">فقط یک بار: ذخیره‌ی فایل پشتیبان</button>`}
+    <div class="kv"><span>نسخه‌ی خودکار روی همین کامپیوتر</span><b>${bkWhen(i.own || 0)}</b></div>
+    <p class="note">${fa(14)} نسخه‌ی آخر روی خود کامپیوتر هم می‌ماند، ولی اگر کامپیوتر خراب شود فقط فایل روی فلش یا هارد به کار می‌آید.</p></section>${RESTORE}`;
+}
 async function backupCard() {
+  if (NB) return nbCard();
   const dir = window.showDirectoryPicker ? await fsGet("dir") : null, perm = dir ? await dir.queryPermission({ mode: "readwrite" }).catch(() => "denied") : "";
   return `<section class="card"><h2>پشتیبان روی فلش یا هارد</h2><p class="note">یک فایل از همه‌ی اطلاعات و عکس‌ها. اگر کامپیوتر عوض شد یا خراب شد، با همین فایل همه‌چیز بدون اینترنت روی دستگاه تازه برمی‌گردد. بهتر است روی فلش یا هارد جدا باشد، نه فقط روی خود کامپیوتر.</p>
     <div class="kv"><span>آخرین پشتیبان</span><b>${bkWhen()}</b></div>
@@ -1426,28 +1462,38 @@ async function backupCard() {
       : `<button class="btn pri wide" data-act="bkpick">انتخاب فلش یا هارد برای پشتیبان</button><p class="note">پوشه‌ای روی فلش یا هارد انتخاب کنید و اجازه‌ی ذخیره بدهید؛ از آن به بعد هر روز خودکار پشتیبان می‌گیرد.</p>
         <button class="btn ghost wide" data-act="bksave">فقط یک بار: ذخیره‌ی فایل پشتیبان</button>`)
     : `<button class="btn pri wide" data-act="bksave">ذخیره‌ی فایل پشتیبان</button><p class="note">روی آیفون فایل را در «Files» یا روی فلش ذخیره کنید. پشتیبان خودکار روی پوشه فقط در کروم و اج ویندوز هست.</p>`}</section>
-    <section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان را از فلش یا هارد انتخاب کنید. اطلاعات آن با اطلاعات این دستگاه یکی می‌شود و چیزی پاک نمی‌شود. اینترنت لازم نیست.</p>
-      <label class="btn wide"><input type="file" accept=".json,application/json" id="imp" hidden>انتخاب فایل پشتیبان</label></section>`;
+    ${RESTORE}`;
 }
 async function saveBackupFile() { // one file, saved where the person picks (Chrome/Edge), or downloaded
+  if (NB) { const t = Date.now(); try { if (!(await nbSend("bk_save_as"))) return false; } catch { toast("آنجا ذخیره نشد؛ جای دیگری انتخاب کنید", 1); return false; }
+    lsSet("vellor.bkAt", String(t)); toast("پشتیبان ذخیره شد"); return true; }
   const bl = await DB.exportAll();
   if (window.showSaveFilePicker) { try { const fh = await showSaveFilePicker({ suggestedName: bkName(), types: [{ description: "پشتیبان ولور", accept: { "application/json": [".json"] } }] }), w = await fh.createWritable(); await w.write(bl); await w.close(); } catch { return false; } }
   else { const u = URL.createObjectURL(bl), x = document.createElement("a"); x.href = u; x.download = bkName(); x.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
   lsSet("vellor.bkAt", String(Date.now())); toast("پشتیبان ذخیره شد"); return true;
 }
 async function quickBackup() { // to the backup folder when there is one, else a file saved by hand
+  if (NB) { const i = await NB("bk_info").catch(() => ({}));
+    if (i.there && (await nbWrite().catch(() => ({}))).out) { toast("پشتیبان ذخیره شد"); return true; }
+    if (i.dir) toast("پوشه‌ی پشتیبان پیدا نشد؛ جای دیگری را انتخاب کنید", 1);
+    return saveBackupFile(); }
   const dir = window.showDirectoryPicker ? await fsGet("dir") : null; if (!dir) return saveBackupFile();
   try { if ((await dir.requestPermission({ mode: "readwrite" })) === "granted") { await bkWrite(dir); toast("پشتیبان ذخیره شد"); return true; } } catch { lsSet("vellor.bkErr", "1"); }
   toast("فلش یا هارد پیدا نشد؛ وصلش کنید و دوباره بزنید", 1); return false;
 }
 /* closing the Windows app (owner 2026-12-08): when something changed since the last backup, ask first: back up, or leave without.
    A browser shows only its own fixed «Leave site?» box; the app's box opens right behind it (in the exe it is the only box). */
-DB.subscribe(w => { if (w === "data") lsSet("vellor.chg", String(Date.now())); });
+DB.subscribe(w => { if (w === "data") lsSet("vellor.chg", String(Date.now())); if (w === "saveerr") toast("ذخیره نشد! فضای کامپیوتر را بررسی کنید و پشتیبان بگیرید", 1); });
 const needBk = () => (+lsGet("vellor.chg") || 0) > (+lsGet("vellor.bkAt") || 0);
 let leaving = false;
 // only in the Windows app (owner 2026-12-08): the future exe, or the app installed from Chrome/Edge on Windows; never in a browser tab, iPhone or Mac
 const winApp = () => !!window.vellorDesktop || /VellorDesktop/.test(navigator.userAgent) || (/Windows/.test(navigator.userAgent) && matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay)").matches);
-addEventListener("beforeunload", e => { if (leaving || !winApp() || !me() || !needBk()) return; e.preventDefault(); e.returnValue = ""; setTimeout(exitDlg, 0); });
+addEventListener("beforeunload", e => { if (NB || leaving || !winApp() || !me() || !needBk()) return; e.preventDefault(); e.returnValue = ""; setTimeout(exitDlg, 0); });
+/* the Windows program asks the page before it closes (lib.rs): × , «خروج» and Alt+F4 all come here */
+async function nbQuit() { leaving = true;
+  const last = (async () => { await DB.persistNow(); if (DB.all("users").length && chgAt() > ((await NB("bk_info")).own || 0)) await nbWrite(); })().catch(() => {});
+  await Promise.race([last, new Promise(r => setTimeout(r, 15000))]); NB("quit"); }
+if (NB) window.vellorClose = () => { NB("close_seen"); if (leaving) return; if (me() && needBk()) exitDlg(); else nbQuit(); };
 function exitDlg() {
   if ($("dialog.exitdlg")) return; const d = document.createElement("dialog"); d.className = "sheet-dlg exitdlg";
   d.innerHTML = `<div class="stack"><div class="udh"><span class="uav">!</span><div><h2>قبل از بستن، پشتیبان بگیرید</h2><small class="sub">آخرین پشتیبان: ${bkWhen()}</small></div></div>
@@ -1456,7 +1502,8 @@ function exitDlg() {
   document.body.append(d); d.showModal(); d.onclose = () => d.remove();
   d.onclick = async e => { const b = e.target.closest("[data-x]"); if (!b) return; const x = b.dataset.x;
     if (x === "stay") return d.close();
-    if (x === "bk" && !(await quickBackup())) return;
+    if (x === "bk") { b.disabled = true; const ok = await quickBackup(); b.disabled = false; if (!ok) { $("#exn", d).textContent = "پشتیبان ذخیره نشد."; return; } }
+    if (NB) { $("#exn", d).textContent = "در حال بستن…"; return nbQuit(); }
     leaving = true; window.close(); setTimeout(() => { const n = $("#exn", d); if (n) n.textContent = (x === "bk" ? "پشتیبان گرفته شد. " : "") + "حالا دوباره دکمه‌ی بستن برنامه را بزنید؛ دیگر چیزی نمی‌پرسد."; }, 300); };
 }
 function syncView() {
@@ -1580,9 +1627,13 @@ document.addEventListener("click", async e => {
     case "joinlink": { const L = DB.joinLink(); let ok = false; try { await navigator.clipboard.writeText(L); ok = true; } catch {} if (!ok && navigator.share) { try { await navigator.share({ url: L }); ok = true; } catch {} }
       $("#jl").textContent = ok ? "لینک کپی شد. فقط برای دستگاه‌های خود مغازه بفرستید؛ هر کس این لینک را داشته باشد به حساب‌ها دسترسی دارد." : L; break; }
     case "bksave": if (await saveBackupFile()) syncView(); break;
-    case "bkpick": { let dir; try { dir = await showDirectoryPicker({ id: "vellor-backup", mode: "readwrite" }); } catch { break; }
+    case "bkown": restoreFrom(new Blob([await NB("bk_own")]), restored); break;
+    case "bkpick": if (NB) { if (!(await NB("bk_pick"))) break; const r = await nbWrite().catch(() => ({}));
+        toast(r.out ? "پوشه انتخاب شد و اولین پشتیبان ذخیره شد" : "در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", !r.out); syncView(); break; }
+      { let dir; try { dir = await showDirectoryPicker({ id: "vellor-backup", mode: "readwrite" }); } catch { break; }
       await fsPut("dir", dir); try { await bkWrite(dir); toast("پوشه انتخاب شد و اولین پشتیبان ذخیره شد"); } catch { toast("در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", 1); } syncView(); break; }
-    case "bkgrant": case "bknow": { const dir = await fsGet("dir"); if (!dir) break;
+    case "bkgrant": case "bknow": if (NB) { await quickBackup(); syncView(); break; }
+      { const dir = await fsGet("dir"); if (!dir) break;
       try { if ((await dir.requestPermission({ mode: "readwrite" })) !== "granted") break; await bkWrite(dir); toast("پشتیبان ذخیره شد"); } catch { lsSet("vellor.bkErr", "1"); toast("فلش یا هارد پیدا نشد؛ وصلش کنید و دوباره بزنید", 1); } syncView(); break; }
     case "ukey": { const u = DB.get("users", id); if (!u || !isOwner()) return;
       const p1 = prompt(`رمز ورود از دستگاه تازه برای «${u.name}»\nدست‌کم ۱۰ حرف، با حرف و عدد. با این نام و رمز هر دستگاهی وارد ولور می‌شود.\n(خالی بگذارید و «تأیید» بزنید تا ورود از دستگاه تازه برای او بسته شود)`);
@@ -1917,33 +1968,6 @@ function fdPosHTML(st) {
       <div class="kv big"><span>خالص</span><b class="${fdCls(X.net)}">${fdU(u, X.net)}</b></div></a>`; }).join("") : `<p class="empty">همه‌ی حساب‌ها تسویه است.</p>`}`;
 }
 
-/* ---------- دانلود برنامه‌ها (owner 2026-12-13): the Windows app «ولور» (desktop/, Tauri) from GitHub Releases. The button
-   always points at the newest installer (releases/latest/download/vellor-setup.exe, a fixed name set in desktop.yml);
-   version, size and date come from GitHub's API and are kept on this device for when the API doesn't answer. ---------- */
-const APPS_REL = "https://api.github.com/repos/LEON-Gold/vellor/releases/latest";
-const APPS_DL = "https://github.com/LEON-Gold/vellor/releases/latest/download/vellor-setup.exe";
-function appsInfo(r) {
-  const a = (r.assets || []).find(x => x.name === "vellor-setup.exe") || (r.assets || []).find(x => /setup\.exe$/i.test(x.name));
-  return { v: String(r.tag_name || "").replace(/^v/, ""), size: a ? a.size : 0, at: r.published_at || "" };
-}
-function appsView() {
-  let info = null; try { info = JSON.parse(lsGet("vellor.apps") || "null"); } catch {}
-  const meta = i => !i ? `<span>در حال خواندن نسخه…</span>`
-    : `<span>نسخه‌ی ${faDigits(i.v)}</span>${i.size ? `<span>${faDigits((i.size / 1048576).toFixed(1))} مگابایت</span>` : ""}${i.at ? `<span>${faDigits(J.str(J.dayOf(new Date(i.at))))}</span>` : ""}`;
-  shell("دانلود برنامه‌ها", `<p class="note">ولور را روی کامپیوتر مثل یک برنامه‌ی جدا باز کنید؛ همان اطلاعات و همان ورود، بدون مرورگر.</p>
-    <section class="card appc"><div class="apph"><span class="appi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg></span>
-      <div><h2>ولور برای ویندوز</h2><p class="appm" id="appm">${meta(info)}</p></div></div>
-      <a class="btn pri wide appdl" href="${APPS_DL}" download>دانلود</a>
-      <ol class="hsteps appst"><li>فایل «⁨vellor-setup.exe⁩» را باز کنید.</li>
-        <li>فقط بار اول ممکن است ویندوز بگوید «⁨Windows protected your PC⁩»؛ «⁨More info⁩» و بعد «⁨Run anyway⁩» را بزنید.</li>
-        <li>نصب چند ثانیه طول می‌کشد و «ولور» در منوی استارت می‌آید؛ بازش کنید و با نام و رمز خودتان وارد شوید.</li></ol>
-      <p class="note">نسخه‌های تازه خودشان نصب می‌شوند: برنامه پیام «نسخه‌ی تازه آمد — نصب کن» را نشان می‌دهد و بعد از نصب دوباره باز می‌شود.</p></section>`);
-  fetch(APPS_REL, { headers: { Accept: "application/vnd.github+json" } }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(r => {
-    const i = appsInfo(r); if (!i.v) return; lsSet("vellor.apps", JSON.stringify(i));
-    const m = document.getElementById("appm"); if (m) m.innerHTML = meta(i);
-  }).catch(() => { const m = document.getElementById("appm"); if (m && !info) m.innerHTML = `<span>تازه‌ترین نسخه</span>`; });
-}
-
 FE.ui({ shell, toast, me }); // FI phase E screens use the same page frame
 /* ---------- راهنما (owner 2026-12-09): «؟» in each page's header opens that page's help (a bottom sheet on the phone, a side
    panel on the computer); #/help lists every section, a seller only theirs. The text lives in js/help.js. ---------- */
@@ -1953,7 +1977,7 @@ function pageHelp(h) {
   return k && HELP[k] && (k !== "home" || !first) && (HELP[k].who === "all" || isOwner()) ? k : null;
 }
 const HGROUPS = [["کار روزانه", ["home", "invoices", "inv-new", "parties", "party", "payments"]], ["کالا و طلا", ["products", "cats", "prices", "market", "melt", "metal", "metal-count"]],
-  ["پول", ["till", "paysvc", "expenses", "xcats", "report"]], ["مدیر", ["fi-home", "fi-audit", "fi", "fi-profit", "log", "hist", "users"]], ["تنظیمات", ["settings", "sync", "apps"]]];
+  ["پول", ["till", "paysvc", "expenses", "xcats", "report"]], ["مدیر", ["fi-home", "fi-audit", "fi", "fi-profit", "log", "hist", "users"]], ["تنظیمات", ["settings", "sync"]]];
 const helpSeen = k => HELP[k] && (HELP[k].who === "all" || isOwner());
 const helpBody = H => `${(H.p || []).map(x => `<p>${esc(x)}</p>`).join("")}
   ${H.steps && H.steps.length ? `<h3>قدم‌به‌قدم</h3><ol class="hsteps">${H.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
@@ -2015,7 +2039,6 @@ export function render() {
     case "market": return seg[1] ? marketItem(seg[1]) : marketView();
     case "melt": return meltView();
     case "more": return moreView();
-    case "apps": return appsView();
     case "help": return helpView(seg[1]);
     default: return homeView();
   }

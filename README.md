@@ -10,4 +10,8 @@ Vellor gallery's own accounting app (2026-11-29), written from scratch: no build
 - Test: `node tests/app.test.mjs` (Chrome; two phones against a stand-in GitHub); `WIDTH=1366` runs it as a Windows laptop browser. `SHOT_DIR=<dir>` saves screenshots.
 - Layout: phone = bottom tabs; ≥900px = fixed side menu (248px) with every page, content up to 1120px, invoice totals beside the form. Motion is opacity/transform only (page enter 0.22s, headline numbers count up 0.6s), off under prefers-reduced-motion.
 - Look (v59, 2026-12-13): «glass ledger», `css/glass.css` (linked `media="screen"`, so printing is untouched) over app.css: frosted cards on a sage/gold field, pill buttons and chips; the home dashboard uses `js/glass.js` (ring, half-ring, slim bars, sparklines). Test + screenshots: `node tests/glass-ui.test.mjs` (SHOT_DIR=<dir>).
-- Publish: push this repo; GitHub Pages serves it at https://leon-gold.github.io/vellor/.
+- Publish: push `main` to the `velor` remote (LEON-Gold/velor; the older `vellor` repo is blocked by GitHub); Pages serves https://leon-gold.github.io/velor/.
+- Windows program (`desktop/`, Tauri 2): the whole app packed in one offline installer for one shop PC; no GitHub, no updater.
+  - `desktop/src-tauri/src/lib.rs`: the window, one running copy only, closing asks the page first (`window.vellorClose`). `backup.rs`: backups to the picked folder and the last 14 on the PC itself. The page's side is `NB` in `js/app.js`.
+  - Build on the Mac: `cd desktop && cargo tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc`. New version: `node desktop/tools/version.mjs 1.0.2`.
+  - Tests: `node tests/offline-ui.test.mjs` (the page, with a stand-in for the program), `cargo test` in `desktop/src-tauri`, and the real installer on real Windows: `.github/workflows/windows.yml` (push a `win-*` branch; run it only when the program changes).
