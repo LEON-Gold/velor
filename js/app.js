@@ -4,10 +4,11 @@ import * as J from "./jalali.js";
 import * as FI from "./fi.js?v=1";
 import * as FC from "./fi-c.js?v=1";
 import * as FD from "./fi-d.js?v=2";
-import * as FE from "./fi-e.js?v=2";
+import * as FE from "./fi-e.js?v=3";
 import { HELP, helpKey } from "./help.js?v=7";
 import * as CH from "./charts.js?v=3";
-import { turn, turnTheme, arrive, keepPlace, takePlace, sway, gone, pressAt } from "./motion.js?v=1";
+import { turn, turning, turnTheme, arrive, keepPlace, takePlace, fold, pressedIn, ready, sway, gone } from "./motion.js?v=2";
+import { open as splash } from "./splash.js?v=1";
 import { mark, wordmark } from "./logo.js?v=1";
 import * as PS from "./paysvc.js?v=2";
 import * as BK from "./bkplan.js?v=1";
@@ -118,22 +119,27 @@ function setTheme(t) { lsSet("vellor.theme", t); document.documentElement.datase
 function shell(title, body, o = {}) {
   const i = DB.info(), h = location.hash || "#/", u = me() || {};
   const on = href => href === "#/" ? h === "#/" || h === "" : (h.startsWith(href) && !(href === "#/fi" && /^#\/fi\/(profit|home|audit|who|sales)/.test(h))) || (href === "#/invoices" && h.startsWith("#/inv/")) || (href === "#/parties" && h.startsWith("#/party/")) || (href === "#/payments" && h.startsWith("#/pay/")) || (href === "#/products" && h.startsWith("#/product/")) || (href === "#/expenses" && h.startsWith("#/expense/")) || (href === "#/fi/home" && /^#\/fi\/(who|sales)/.test(h));
-  const link = ([href, t, d, , w]) => `<a href="${href}" class="${w}${on(href) ? " on" : ""}"${on(href) ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${t}</span></a>`;
+  const link = ([href, t, d, , w]) => `<a href="${href}"${w ? ` class="${w}"` : ""}><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${t}</span></a>`;
   const away = NAVG.slice(2).some(([, L]) => L.map(navItem).filter(navSeen).some(n => on(n[0])));
-  const sc = sceneOf(h), was = keepPlace(), soft = !animate && performance.now() - pressAt < 120;
-  main().innerHTML = `<nav class="side${o.noNav ? " nonav" : ""}" aria-label="بخش‌ها"><div class="sbrand">${emblem("sm")}<div>${wordmark()}</div></div>
+  const sc = sceneOf(h), was = keepPlace(), groups = NAVG.map(([g, L], k) => [g, L.map(navItem).filter(navSeen), k]).filter(([, V]) => V.length);
+  const menu = `<nav class="side${o.noNav ? " nonav" : ""}" aria-label="بخش‌ها"><div class="sbrand">${emblem("sm")}<div>${wordmark()}</div></div>
       <button class="btn pri snew" data-act="newdoc">+ سند جدید</button>
-      <div class="snav">${NAVG.map(([g, L], k) => { const V = L.map(navItem).filter(navSeen), cur = V.some(n => on(n[0])), shut = navShut(k, cur, away);
-        return V.length ? `<div class="sg${shut ? " shut" : ""}"><button type="button" class="sgrp d" data-act="navg" data-k="${k}" aria-expanded="${!shut}">${g}</button><div class="sgi">${V.map(link).join("")}</div></div>` : ""; }).join("")}${link(navItem("#/more"))}</div>
-      <div class="sfoot"><span>${esc(u.name || "")}<small>${u.role === "owner" ? "مدیر" : "فروشنده"}</small></span><span class="sfb">${OFFLINE ? `<button class="lnk" data-act="lock">قفل</button>` : ""}<button class="lnk" data-act="logout">خروج</button></span></div></nav>
-    <div class="page${animate ? " enter" : ""}">${sc ? `<div class="scene" data-s="${sc}" aria-hidden="true"></div>` : ""}<header class="top"><div class="ttl">${o.back ? `<button class="ic back" data-act="back" aria-label="بازگشت"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>` : `<span class="mark m" aria-hidden="true">${emblem("sm")}</span>`}<div><h1>${esc(title)}</h1>${o.sub ? `<p>${o.sub}</p>` : ""}</div></div>
+      <div class="snav">${groups.map(([g, V, k]) => `<div class="sg"><button type="button" class="sgrp d" data-act="navg" data-k="${k}">${g}</button><div class="sgi">${V.map(link).join("")}</div></div>`).join("")}${link(navItem("#/more"))}</div>
+      <div class="sfoot"><span>${esc(u.name || "")}<small>${u.role === "owner" ? "مدیر" : "فروشنده"}</small></span><span class="sfb">${OFFLINE ? `<button class="lnk" data-act="lock">قفل</button>` : ""}<button class="lnk" data-act="logout">خروج</button></span></div></nav>`;
+  const m = main(); let side = $("#main > .side"); const kept = !!side && side.made === menu;
+  if (kept) for (const e of [...m.childNodes]) { if (e !== side) e.remove(); } else { m.innerHTML = menu; side = m.firstElementChild; side.made = menu; }
+  const hand = kept && pressedIn(side); // a press in the menu never folds a group: what is under the hand stays there
+  $$("a", side).forEach(a => { const y = on(a.getAttribute("href")); a.classList.toggle("on", y); a.toggleAttribute("aria-current", y); if (y) a.setAttribute("aria-current", "page"); });
+  groups.forEach(([, V, k], n) => { const g = $$(".sg", side)[n], shut = navShut(k, V.some(x => on(x[0])), away) && !(hand && !g.classList.contains("shut"));
+    if (g.classList.contains("shut") !== shut) fold(g, shut, kept); g.firstElementChild.setAttribute("aria-expanded", String(!shut)); });
+  m.insertAdjacentHTML("beforeend", `<div class="page${animate ? " enter" : ""}${turning ? " via" : ""}">${sc ? `<div class="scene" data-s="${sc}" aria-hidden="true"></div>` : ""}<header class="top"><div class="ttl">${o.back ? `<button class="ic back" data-act="back" aria-label="بازگشت"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>` : `<span class="mark m" aria-hidden="true">${emblem("sm")}</span>`}<div><h1>${esc(title)}</h1>${o.sub ? `<p>${o.sub}</p>` : ""}</div></div>
       <div class="tacts">${(k => k ? `<button class="ic hbtn" data-act="help" data-k="${k}" aria-label="راهنمای این صفحه" title="راهنما">؟</button>` : "")(pageHelp(h))}<button class="ic thm" data-act="theme" aria-label="حالت روشن یا تیره"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       ${OFFLINE ? `<button class="sync" data-act="syncinfo"><span>${bkLast()}</span></button>` : `<button class="sync ${DOT[i.status]}" data-act="syncinfo" aria-label="همگام‌سازی: ${SYNC[i.status]}"><i></i><span>${SYNC[i.status]}</span></button>`}</div></header>
-    <div class="body${soft ? " soft" : ""}${o.wide ? " wide" : ""}">${body}</div></div>
-    ${o.noNav ? "" : `<button class="fab" data-act="newdoc" aria-label="سند جدید"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`;
-  hydratePhotos(main());
+    <div class="body${o.wide ? " wide" : ""}">${body}</div></div>
+    ${o.noNav ? "" : `<button class="fab" data-act="newdoc" aria-label="سند جدید"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`);
+  hydratePhotos(m);
   if (animate) arrive();
-  takePlace(was); sway();
+  takePlace(was); sway(); ready();
   animate = false;
 }
 // a headline figure; it stands still (1.1.0): a number that counts up shows wrong amounts on the way
@@ -1657,13 +1663,13 @@ document.addEventListener("click", async e => {
   if (OWN_ACTS.has(a) && !isOwner() && !(a === "bkown" && !DB.all("users").length)) return;
   switch (a) {
     case "back": S.inv = null; back(); break;
-    case "fit": S.fit = b.dataset.k; fiView(); break;
+    case "fit": S.fit = b.dataset.k; turn(fiView); break;
     case "help": openHelp(b.dataset.k); break;
-    case "fiside": S.fis = b.dataset.k; fiView(); break;
+    case "fiside": S.fis = b.dataset.k; turn(fiView); break;
     case "fdm": S.fdm = Math.min(0, (S.fdm || 0) + +b.dataset.k); fiProfit(); break;
-    case "fdt": S.fdt = b.dataset.k; fiProfit(); break;
-    case "fdw": S.fdw = b.dataset.k; fiProfit(); break;
-    case "logc": S.logc = b.dataset.k; S.logn = 100; logView(); break;
+    case "fdt": S.fdt = b.dataset.k; turn(fiProfit); break;
+    case "fdw": S.fdw = b.dataset.k; turn(fiProfit); break;
+    case "logc": S.logc = b.dataset.k; S.logn = 100; turn(logView); break;
     case "logmore": S.logn = (S.logn || 100) + 200; logView(); break;
     case "logarch": { const T = Date.now() - 365 * 864e5, n = DB.logEntries().filter(x => x.at < T).length;
       if (!n) return toast("ورودی قدیمی‌تر از یک سال نیست");
@@ -1677,16 +1683,16 @@ document.addEventListener("click", async e => {
       if (conf("این مورد دوباره برگردد؟ (در تاریخچه به‌عنوان «ساخته شد» ثبت می‌شود)")) { DB.save(c, { ...h.before, id: rid }); toast("برگشت"); histView(c, rid); } break; }
     case "newdoc": newDocSheet(); break;
     case "syncinfo": go("#/sync"); break;
-    case "navg": { const g = b.closest(".sg"), shut = g.classList.toggle("shut"); b.setAttribute("aria-expanded", String(!shut)); lsSet("vellor.nav", JSON.stringify({ ...navSaved(), [b.dataset.k]: shut })); break; }
+    case "navg": { const g = b.closest(".sg"), shut = !g.classList.contains("shut"); fold(g, shut, true); b.setAttribute("aria-expanded", String(!shut)); lsSet("vellor.nav", JSON.stringify({ ...navSaved(), [b.dataset.k]: shut })); break; }
     case "localonly": lsSet("vellor.local", "1"); render(); break;
-    case "pkind": S.pk = b.dataset.k; partiesView(); break;
-    case "ikind": S.ik = b.dataset.k; invoicesView(); break;
-    case "pcat": S.pc = b.dataset.k; productsView(); break;
-    case "pfilt": S.pf = b.dataset.k; partiesView(); break;
-    case "rk": S.rk = b.dataset.k; S.ro = 0; reportView(); break;
-    case "rt": S.rt = b.dataset.k; reportView(); break;
-    case "ro": S.ro = Math.min(0, (S.ro || 0) + +b.dataset.n); reportView(); break;
-    case "xo": S.xo = Math.min(0, (S.xo || 0) + +b.dataset.n); expensesView(); break;
+    case "pkind": S.pk = b.dataset.k; turn(partiesView); break;
+    case "ikind": S.ik = b.dataset.k; turn(invoicesView); break;
+    case "pcat": S.pc = b.dataset.k; turn(productsView); break;
+    case "pfilt": S.pf = b.dataset.k; turn(partiesView); break;
+    case "rk": S.rk = b.dataset.k; S.ro = 0; turn(reportView); break;
+    case "rt": S.rt = b.dataset.k; turn(reportView); break;
+    case "ro": S.ro = Math.min(0, (S.ro || 0) + +b.dataset.n); turn(reportView); break;
+    case "xo": S.xo = Math.min(0, (S.xo || 0) + +b.dataset.n); turn(expensesView); break;
     case "pick": onPick && onPick(id); $("#pp").outerHTML = partyPicker(id); if (S.inv && $("#inv") && S.invFor === "new" && ![...S.inv.sale, ...S.inv.recv].some(l => +l.weight > 0) && defMode() !== S.inv.kind) { setKind(defMode()); reInv(); } break;
     case "ikindset": setKind(b.dataset.k); reInv(); break;
     case "idoc": S.inv.doc = b.dataset.k; reInv(); break;
@@ -1744,7 +1750,7 @@ document.addEventListener("click", async e => {
     case "rmid": S.idPhoto = ""; $("#idb").innerHTML = idBox(); b.remove(); break;
     case "print": window.print(); break;
     case "mkset": { const g = MK.m && MK.m.items.g18.p; if (!g || !isOwner()) break; DB.save("prices", { id: "p" + day(), day: day(), gram: r0(g), by: me().id }); toast("قیمت امروز ثبت شد"); marketView(); break; }
-    case "mkr": MK.range = b.dataset.k; marketItem(location.hash.split("/")[2]); break;
+    case "mkr": MK.range = b.dataset.k; turn(() => marketItem(location.hash.split("/")[2])); break;
     case "pmode": { const bw = b.dataset.m === "bw"; lsSet("vellor.print", bw ? "bw" : "c"); $$(".paper").forEach(x => x.classList.toggle("bw", bw)); $$(".pmode button").forEach(x => { const on = (x.dataset.m === "bw") === bw; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); break; }
     case "logout": if (sess.get()) lsSet("vellor.lastUser", sess.get()); sess.set(""); render(); break;
     case "syncnow": await DB.sync(); syncView(); break;
@@ -2104,7 +2110,7 @@ function fdPosHTML(st) {
       <div class="kv big"><span>خالص</span><b class="${fdCls(X.net)}">${fdU(u, X.net)}</b></div></a>`; }).join("") : `<p class="empty">همه‌ی حساب‌ها تسویه است.</p>`}`;
 }
 
-FE.ui({ shell, toast, me, scn, pill, month: () => { const P = period("m", 0); return report(st(), P.s, P.e); } }); // FI phase E screens use the same page frame
+FE.ui({ turn, shell, toast, me, scn, pill, month: () => { const P = period("m", 0); return report(st(), P.s, P.e); } }); // FI phase E screens use the same page frame
 /* ---------- راهنما (owner 2026-12-09): «؟» in each page's header opens that page's help (a bottom sheet on the phone, a side
    panel on the computer); #/help lists every section, a seller only theirs. The text lives in js/help.js. ---------- */
 // the page's help key comes from js/help.js (tab ۳); its fallback to «home» is not used for pages it doesn't know (#/more, #/help)
@@ -2190,7 +2196,7 @@ DB.subscribe(w => { // another device's change, or the sync light: repaint unles
 });
 (async () => {
   document.documentElement.dataset.theme = lsGet("vellor.theme") || "dark";
-  await DB.init(); render();
+  await DB.init(); render(); splash();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 window.__vellor = { DB, S, render }; // for the tests

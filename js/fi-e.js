@@ -198,6 +198,6 @@ export function salesView() {
 if (typeof document !== "undefined") document.addEventListener("click", e => {
   const b = e.target.closest("[data-fe]"); if (!b || !UI) return;
   if (b.dataset.fe === "rev") { toggleReview(b.dataset.id, (UI.me() || {}).id); auditView(); }
-  else if (b.dataset.fe === "k") { AF.k = b.dataset.k; auditView(); }
-  else if (b.dataset.fe === "done") { AF.done = AF.done ? 0 : 1; auditView(); }
+  else if (b.dataset.fe === "k") { AF.k = b.dataset.k; UI.turn(auditView); }
+  else if (b.dataset.fe === "done") { AF.done = AF.done ? 0 : 1; UI.turn(auditView); }
 });

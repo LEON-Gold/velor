@@ -4,14 +4,17 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)"), wideQ = matchMedia(
 const EASE = "cubic-bezier(.22,1,.3,1)", $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = () => calm.matches || document.hidden || !document.body.animate;
 
-/** when the last press was: a repaint right after it is the answer to that press, so its panes may fade; typing never does */
-export let pressAt = -1e9;
-addEventListener("click", () => { pressAt = performance.now(); }, true);
+/** where the last press was, while the page is still answering it */
+let press = null, pressT = -1e9;
+addEventListener("click", e => { press = e.target; pressT = performance.now(); }, true);
+export const pressedIn = e => performance.now() - pressT < 400 && press instanceof Node && e.contains(press);
 
-/** one page gives way to the next: the old one fades while the new one arrives; without the browser's help it simply changes */
+/** one page dissolves into the next (css/velvet.css): the menu is lifted out and stands still, and the new page is whole from its
+    first frame, so nothing goes dark on the way. `turning` is true while the new page is being built */
+export let turning = false;
 export function turn(paint) {
   if (!document.startViewTransition || still() || $("dialog[open]") || document.body.classList.contains("printing") || /^#\/print/.test(location.hash)) return paint();
-  const t = document.startViewTransition(paint); t.ready.catch(() => {}); t.finished.catch(() => {});
+  const t = document.startViewTransition(() => { turning = true; try { paint(); } finally { turning = false; } }); t.updateCallbackDone.catch(reportError); t.ready.catch(() => {}); t.finished.catch(() => {});
 }
 /** light or dark spreads from the button that was pressed */
 export function turnTheme(set, from) {
@@ -36,7 +39,9 @@ export function keepPlace() {
   return { top: nav ? nav.scrollTop : 0, nav: at($(".snav a.on")), seg: Object.fromEntries($$("#main .seg").map(s => [segKey(s), at($(".on", s))])) };
 }
 const segKey = s => { const b = $("button", s); return b ? (b.dataset.act || b.id || s.id || "") + (b.dataset.fe || "") + $$("button", s).length : ""; };
-const slide = (e, a) => { if (!e || !a) return; const b = { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth }; if (!b.w || (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.w - b.w) < 1)) return;
+// while its group is still opening the light only comes up in its new place
+const slide = (e, a) => { if (!e || !a) return; if (e.closest(".sg.mv")) return void e.animate({ opacity: [0, 0, 1] }, { duration: 420, pseudoElement: "::before" });
+  const b = { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth }; if (!b.w || (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.w - b.w) < 1)) return;
   e.animate({ transform: [`translate(${a.x + a.w / 2 - b.x - b.w / 2}px, ${a.y - b.y}px) scaleX(${a.w / b.w})`, "none"] }, { duration: 460, easing: EASE, pseudoElement: "::before" }); };
 export function takePlace(was) {
   const nav = $(".snav"), on = nav && $("a.on", nav);
@@ -45,18 +50,33 @@ export function takePlace(was) {
   for (const s of $$("#main .seg")) slide($(".on", s), was.seg[segKey(s)]);
 }
 
+/** a group of the menu opens or folds; it clips only while it moves, so that the light can slide from one group into another */
+export function fold(g, shut, soft) {
+  g.classList.toggle("shut", shut); if (!soft || still()) return;
+  g.classList.add("mv"); clearTimeout(g.mvT); g.mvT = setTimeout(() => g.classList.remove("mv"), 420);
+}
+
+/** the pictures of the other pages are fetched and unpacked while nobody waits, so that no page change has to */
+const warm = {};
+export function ready() {
+  const k = document.documentElement.dataset.theme === "light" ? "-light" : ""; if (warm[k] || !midQ.matches) return;
+  warm[k] = []; const L = ["stage", ...["chain", "rings", "goods", "bars", "coins", "scale", "key"].map(n => "gold-" + n)], go = window.requestIdleCallback || (f => setTimeout(f, 60));
+  const next = () => { const n = L.shift(); if (!n) return; const i = new Image(); i.src = `css/${n}${k}.webp`; warm[k].push(i); i.decode().catch(() => {}).then(() => go(next)); }; go(next);
+}
+
 /** the pendant of the big picture turns a little on its chain (css/sway-*.webm, laid exactly over the still); one element for the
     life of the page, so a repaint does not start it again. Phones, PCs that cannot play it and «کاهش حرکت» keep the still */
 let film = null;
 export function sway() {
   const home = $(".page:has(.deck)"), host = home || ($(".gate") && $("#main"));
-  if (!host || calm.matches || !(home ? wideQ : midQ).matches) { film?.pause(); return; }
+  if (!host || calm.matches || !(home ? wideQ : midQ).matches) { if (film) { film.pause(); film.away = true; } return; }
   const src = `css/sway-${home && document.documentElement.dataset.theme === "light" ? "light" : "dark"}.webm`;
   if (!film) {
     film = Object.assign(document.createElement("video"), { className: "sway", muted: true, loop: true, playsInline: true, tabIndex: -1 }); film.setAttribute("aria-hidden", "true");
     film.addEventListener("playing", () => film.classList.add("on"));
   }
   if (film.dataset.src !== src) { film.classList.remove("on"); film.dataset.src = src; film.src = src; }
+  if (film.away) { film.away = false; film.currentTime = 0; } // back on the page: it starts from the still picture under it
   host.prepend(film); film.play().catch(() => {});
 }
 document.addEventListener("visibilitychange", () => { if (film?.isConnected) document.hidden ? film.pause() : film.play().catch(() => {}); });

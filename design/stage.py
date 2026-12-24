@@ -1,10 +1,11 @@
 # the picture behind the pages: a jeweller's velvet bust with a gold chain and the new mark as its pendant. All geometry is made here.
 #   python stage.py <out.png> <width> <height> <samples> [light|dark]     (needs the bpy package, Blender 5.3; css/stage*.webp are 1920 × 1200)
 #   … --sway <folder> <frames>   the 480 × 480 square around the pendant while it turns a little on its chain, one full swing (css/sway*.webm)
+#   … --mark                      the pendant alone in that same square, on nothing (css/mark-gold.webp, the opening screen); prints where the drawing of js/logo.js lies on it
 import bpy, sys, math, json, random, re, os
 import numpy as np
 from mathutils import Vector, Matrix
-SWAY = sys.argv[sys.argv.index("--sway") + 1:][:2] if "--sway" in sys.argv else None; args = sys.argv[1:sys.argv.index("--sway")] if SWAY else sys.argv[1:]; out, W, H, SPP = args[0], int(args[1]), int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else "dark"
+MARK = "--mark" in sys.argv; SWAY = sys.argv[sys.argv.index("--sway") + 1:][:2] if "--sway" in sys.argv else None; args = sys.argv[1:sys.argv.index("--sway")] if SWAY else sys.argv[1:]; out, W, H, SPP = args[0], int(args[1]), int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else "dark"
 here = os.path.dirname(os.path.abspath(__file__)); random.seed(7)
 LIGHT = MODE == "light"
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; col = sc.collection
@@ -143,9 +144,14 @@ except Exception as e: print("cpu", e)
 sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 8; sc.cycles.sample_clamp_indirect = 6
 sc.render.resolution_x, sc.render.resolution_y = W, H; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .55 if LIGHT else .1
 sc.render.image_settings.file_format = "PNG"
-if not SWAY: sc.render.filepath = out; bpy.ops.render.render(write_still=True); print("done", out); sys.exit()
+if not SWAY and not MARK: sc.render.filepath = out; bpy.ops.render.render(write_still=True); print("done", out); sys.exit()
 sc.render.use_border = sc.render.use_crop_to_border = True; b = sc.render; X0, Y0, Q = 720, 333, 480 # the square, in the 1920 × 1200 picture
 b.border_min_x, b.border_max_x, b.border_min_y, b.border_max_y = X0 / 1920, (X0 + Q) / 1920, 1 - (Y0 + Q) / 1200, 1 - Y0 / 1200
+if MARK: # the others still shine on it, but the camera sees only the mark
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    for x in col.objects: x.visible_camera = x is pend
+    sc.render.film_transparent = True; sc.render.image_settings.color_mode = "RGBA"; sc.render.filepath = out; bpy.context.view_layer.update(); bpy.ops.render.render(write_still=True)
+    at = lambda x, y: (lambda v: ((v.x * 1920 - X0) / Q, ((1 - v.y) * 1200 - Y0) / Q))(wc(sc, co, pend.matrix_world @ Vector((x, -y, 9)))); print("lies at", {k: [round(n, 5) for n in at(*k)] for k in ((0, 0), (130, 0), (-130, 0), (0, 130), (0, -130))}); sys.exit()
 sc.render.use_persistent_data = True; P0, B0 = pend.matrix_world.copy(), bailo.matrix_world.copy(); N = int(SWAY[1])
 for k in range(N):
     a = 2 * math.pi * k / N; turn = Matrix.Rotation(math.radians(7.5) * math.sin(a), 4, yf) @ Matrix.Rotation(math.radians(1.1) * math.sin(a + 1.1), 4, zf)

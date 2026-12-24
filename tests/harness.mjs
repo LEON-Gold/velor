@@ -76,6 +76,7 @@ export async function open({ port, dev = port + 600, width = 1366, height = 768,
     f.key = async (key, code, mod = 0) => { for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, code, modifiers: mod, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13 }[key] }, sessionId); };
     f.close = () => send("Target.closeTarget", { targetId });
     await f.ready("!!window.__vellor && !document.getElementById('main').innerText.includes('در حال باز شدن')");
+    if (!o.show) { await f("dispatchEvent(new KeyboardEvent('keydown',{key:'Shift'}))"); await f.ready("!document.getElementById('splash')"); } // a key goes past the opening screen
     return f;
   }
   const tmp = (n, data) => { const p = path.join(prof, n); fs.writeFileSync(p, data); return p; };
