@@ -24,6 +24,18 @@ try {
   check("home: a greeting by name, the low stock, no gauges", /بخیر، مدیر/.test(h.h1) && /انگشتر نمونه/.test(h.low) && h.gauge === 0, JSON.stringify(h));
   check("home: today's lines are measured against the busiest of twelve days, the number of invoices stands in the ring", h.wide.split(",").length === 4 && h.wide.split(",").every(x => /^\d+%$/.test(x) && parseInt(x) <= 100) && /فاکتور/.test(h.lens), JSON.stringify(h));
 
+  // every place of the menu stands on its own scene, with the shop's real figures; the pendant of the home page moves; a page arrives in motion
+  const SC = ["#/invoices", "#/parties", "#/products", "#/cats", "#/prices", "#/melt", "#/metal", "#/till", "#/paysvc", "#/expenses", "#/report", "#/fi/home", "#/fi/audit", "#/fi", "#/fi/profit", "#/log", "#/users", "#/settings", "#/sync", "#/help"], bad = [];
+  for (const h of SC) { await A.go(h, 60); const r = await A(`const s=document.querySelector('.page > .scene'),n=document.querySelector('.scn'),u=s&&getComputedStyle(s,'::before').backgroundImage.match(/url\\("(.+?)"\\)/);return [!!n&&/[۰-۹A]/.test(n.innerText),u?(await fetch(u[1])).ok:false,document.querySelectorAll('.rise').length]`); if (!r[0] || !r[1] || !r[2]) bad.push(h + " " + r); }
+  check(`${SC.length} pages: a scene in gold, a figure on it, and panes that arrive one after another`, !bad.length, bad.join(", "));
+  await A.go("#/", 1500); const fm = () => A("const v=document.querySelector('.page > .sway');return v?[v.paused,v.classList.contains('on'),v.currentTime]:null"), f1 = await fm(), t1 = f1 && f1[2]; await A(T(400)); const f2 = await fm();
+  check("home: the pendant turns on its chain, and a repaint does not start it again", f1 && !f1[0] && f1[1] && f2[2] !== t1 && await A("const v=document.querySelector('.sway');__vellor.render();return document.querySelector('.sway')===v"), JSON.stringify([f1, f2]));
+  await A("document.querySelector('[data-act=theme]').click();" + T(900)); check("the theme button changes the look", await A("return document.documentElement.dataset.theme") !== await A("document.querySelector('[data-act=theme]').click();" + T(900) + "return document.documentElement.dataset.theme"));
+  // a seller's scenes carry counts, never the shop's money
+  await A("const D=__vellor.DB,u=D.all('users')[0];window.__own=u.id;D.save('users',{...u,id:undefined,name:'فروشنده نمونه',role:'seller'});sessionStorage.setItem('vellor.user',D.all('users').find(x=>x.role==='seller').id);__vellor.render();" + T(300));
+  let sl = ""; for (const h of ["#/invoices", "#/parties", "#/products"]) { await A.go(h, 300); sl += await A("return document.querySelector('.scn').innerText") + "\n"; } check("a seller sees no total of the shop's money on the scenes", /من/.test(sl) && !/ریال/.test(sl), sl);
+  await A("sessionStorage.setItem('vellor.user',window.__own);const D=__vellor.DB;D.all('users').filter(x=>x.role==='seller').forEach(x=>D.remove?D.remove('users',x.id):D.save('users',{...x,off:true}));__vellor.render();" + T(200)); await A.go("#/", 500);
+
   const shut = () => A("return [...document.querySelectorAll('.side .sg')].map(e=>+e.classList.contains('shut')).join('')"); check("menu: the daily work and the goods are open, the rest folded", (await shut()) === "00111", await shut());
   check("…everything fits a 768-pixel screen", await A("const n=document.querySelector('.snav');return n.scrollHeight<=n.clientHeight+1"));
   await A("document.querySelector('[data-act=navg][data-k=\"2\"]').click();" + T(80)); await A.go("#/invoices"); check("…a group opened by hand stays open on the next page", (await shut()) === "00011", await shut());
@@ -35,7 +47,7 @@ try {
   await A.size(1366, 677); await A.go("#/help"); check("the help page says the version", /نسخه‌ی ۲٫۰٫۰/.test(await A("return document.querySelector('.ver').textContent")));
   check("the look is for the screen only", await A("return document.querySelector('link[href*=\"velvet.css\"]').media") === "screen");
   await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=false;");
-  await A("document.querySelector('[data-act=logout]').click();"); await A.ready("!!document.getElementById('lg')"); const [c, m] = await A("const g=document.querySelector('.gate'),t=g.querySelector('#lg').getBoundingClientRect().top,b=g.lastElementChild.getBoundingClientRect().bottom;return [(t+b)/2,innerHeight/2]"); check("sign-in stands in the middle of the page", Math.abs(c - m) < 4, `${c} ${m}`);
+  await A("document.querySelector('[data-act=logout]').click();"); await A.ready("!!document.getElementById('lg')"); await A(T(1300)); const [c, m] = await A("const g=document.querySelector('.gate'),t=g.querySelector('#lg').getBoundingClientRect().top,b=g.lastElementChild.getBoundingClientRect().bottom;return [(t+b)/2,innerHeight/2]"); check("sign-in stands in the middle of the page", Math.abs(c - m) < 4, `${c} ${m}`);
   check("the content rules blocked nothing", blocked.length === 0, blocked.join(" | ").slice(0, 300)); check("nothing went to the internet", outside.length === 0, outside.join()); check("no page errors", errors.length === 0, errors.join(" | "));
 } catch (e) { check("the run finished", false, e.stack); }
 end();

@@ -159,10 +159,12 @@ export function auditView(q) {
   const F = audit(st()), R = reviewed(), open = F.filter(f => !R[f.id]);
   const L = F.filter(f => (AF.k === "all" || f.kind === AF.k) && (AF.done || !R[f.id]));
   const n = k => open.filter(f => k === "all" || f.kind === k).length;
-  UI.shell("هشدارها", `<p class="note">برنامه فاکتورها را می‌گردد و موارد مشکوک را نشان می‌دهد. هیچ چیزی را خودش عوض نمی‌کند. هر مورد را دیدید، «بررسی شد» بزنید.</p>
+  const sev = k => open.filter(f => f.sev === k).length;
+  UI.shell("هشدارها", `${UI.scn("مورد بررسی‌نشده", fa(open.length), open.length ? "" : "همه بررسی شده", [sev("high") && UI.pill(`${fa(sev("high"))} مورد`, "مهم", "#/fi/audit"), sev("mid") && UI.pill(`${fa(sev("mid"))} مورد`, "متوسط", "#/fi/audit"), sev("low") && UI.pill(`${fa(sev("low"))} مورد`, "کم", "#/log")])}
+    <p class="note">برنامه فاکتورها را می‌گردد و موارد مشکوک را نشان می‌دهد. هیچ چیزی را خودش عوض نمی‌کند. هر مورد را دیدید، «بررسی شد» بزنید.</p>
     <div class="seg wide">${[["all", "همه"], ...Object.entries(KSHORT)].map(([k, t]) => `<button type="button" data-fe="k" data-k="${k}" class="${AF.k === k ? "on" : ""}">${t} <small>${fa(n(k))}</small></button>`).join("")}</div>
     <div class="actions"><button type="button" class="btn sm ghost" data-fe="done">${AF.done ? "فقط بررسی‌نشده‌ها" : "نمایش بررسی‌شده‌ها هم"}</button></div>
-    ${L.length ? L.map(f => findingHTML(f, R)).join("") : `<p class="empty">${open.length ? "در این دسته موردی نیست." : "موردی برای بررسی نیست."}</p>`}
+    ${L.length ? `<div class="cols">${L.map(f => findingHTML(f, R)).join("")}</div>` : `<p class="empty">${open.length ? "در این دسته موردی نیست." : "موردی برای بررسی نیست."}</p>`}
     <form class="card" id="fedays"><h2>تنظیم</h2><p class="note">ویرایش یا حذف فاکتوری که بیشتر از این تعداد روز از ثبتش گذشته، هشدار می‌دهد.</p>
       <div class="grid"><label class="f"><span>روز</span><input name="d" class="num" inputmode="numeric" value="${fa(days())}"></label></div><button class="btn wide">ذخیره</button></form>
     <p class="note">مبلغ غیرعادی یعنی فاکتوری بیش از ${fa(BIG.x)} برابر فاکتورهای معمول همان طرف‌حساب (وقتی دست‌کم ${fa(BIG.min)} فاکتور قبلی دارد).</p>`, { back: 1 });
@@ -173,16 +175,18 @@ export function home() {
   const S = st(), Tt = totals(S), F = audit(S), R = reviewed(), open = F.filter(f => !R[f.id]), c = k => open.filter(f => f.sev === k).length;
   const units = Object.keys(Tt.U).sort((a, b) => (a === "r" ? -2 : a === "g" ? -1 : 0) - (b === "r" ? -2 : b === "g" ? -1 : 0));
   const box = (u, s) => { const X = Tt.U[u][s]; return X.L.length ? `<a class="row" href="#/fi/who?u=${u}&s=${s}"><span class="t">${s === "dr" ? "طلب ما" : "بدهی ما"}</span><span class="v"><span class="bal ${s}">${uAmt(u, X.sum)}</span></span><span class="s">${fa(X.L.length)} طرف‌حساب</span></a>` : ""; };
-  UI.shell("داشبورد مدیر", `<p class="note">فقط خواندنی. روی هر عدد بزنید تا جزئیاتش را ببینید.</p>
-    <section class="card"><h2>هشدارهای باز</h2><a class="row" href="#/fi/audit"><span class="t">${open.length ? `${fa(open.length)} مورد بررسی‌نشده` : "موردی نیست"}</span>
+  const v = (u, k) => ((Tt.U[u] || {})[k] || { sum: 0 }).sum, sold = UI.month().saleR;
+  UI.shell("داشبورد مدیر", `${UI.scn("فروش این ماه", `${fa(sold)} <small>ریال</small>`, `${fa(Tt.sales.length)} فاکتور فروش`, [UI.pill(uAmt("r", v("r", "dr")), "طلب ما", "#/parties", "#/fi/who?u=r&s=dr"), UI.pill(uAmt("r", v("r", "cr")), "بدهی ما", "#/till", "#/fi/who?u=r&s=cr"), UI.pill(`${fa(open.length)} مورد`, "هشدار باز", "#/fi/audit", "#/fi/audit")])}
+    <p class="note">فقط خواندنی. روی هر عدد بزنید تا جزئیاتش را ببینید.</p>
+    <div class="cols"><section class="card"><h2>هشدارهای باز</h2><a class="row" href="#/fi/audit"><span class="t">${open.length ? `${fa(open.length)} مورد بررسی‌نشده` : "موردی نیست"}</span>
       <span class="s">${open.length ? [["high", "مهم"], ["mid", "متوسط"], ["low", "کم"]].filter(([k]) => c(k)).map(([k, t]) => `${t} ${fa(c(k))}`).join(" · ") : "همه بررسی شده"}</span></a></section>
     <section class="card"><h2>فروش این ماه</h2><a class="row" href="#/fi/sales"><span class="t">${fa(Tt.sales.length)} فاکتور فروش</span><span class="s">از ${dstr(Tt.ms)} تا امروز</span></a></section>
-    ${units.length ? units.map(u => `<section class="card"><h2>${uName(u)}</h2><div class="list">${box(u, "dr")}${box(u, "cr")}</div></section>`).join("") : `<section class="card"><p class="empty">همه‌ی حساب‌ها تسویه است.</p></section>`}
+    ${units.length ? units.map(u => `<section class="card"><h2>${uName(u)}</h2><div class="list">${box(u, "dr")}${box(u, "cr")}</div></section>`).join("") : `<section class="card"><p class="empty">همه‌ی حساب‌ها تسویه است.</p></section>`}</div>
     <div class="actions"><a class="btn sm ghost" href="#/fi">سن بدهی‌ها</a><a class="btn sm ghost" href="#/log">تاریخچه‌ی تغییرات</a></div>`);
 }
 export function whoView(q) {
   const u = q.get("u") || "r", s = q.get("s") === "cr" ? "cr" : "dr", X = ((totals(st()).U[u] || {})[s]) || { sum: 0, L: [] };
-  UI.shell(`${s === "dr" ? "طلب ما" : "بدهی ما"} · ${uName(u)}`, `<section class="card"><div class="kv big"><span>جمع</span><b class="${s}">${uAmt(u, X.sum)}</b></div>
+  UI.shell(`${s === "dr" ? "طلب ما" : "بدهی ما"} · ${uName(u)}`, `${UI.scn("جمع", uAmt(u, X.sum), `${fa(X.L.length)} طرف‌حساب`)}<section class="card">
     ${X.L.length ? `<div class="list">${X.L.map(x => `<a class="row" href="#/fi/p/${esc(x.p.id)}"><span class="t">${esc(x.p.name || "—")}</span><span class="v"><span class="bal ${s}">${uAmt(u, x.v)}</span></span></a>`).join("")}</div>` : `<p class="empty">موردی نیست.</p>`}</section>`, { back: 1 });
 }
 export function salesView() {

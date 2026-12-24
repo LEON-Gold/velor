@@ -75,7 +75,7 @@ async function device(origin, hash = "", fresh) { // fresh: a browser of its own
   ev.sid = sessionId; return ev;
 }
 const document_has_form = t => /ثبت و ارسال برای ولور/.test(t);
-const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
+const T = ms => `await new Promise(r=>setTimeout(r,${ms}));{const t0=Date.now();while(document.documentElement.matches(":active-view-transition")&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));}`; // and until one page has given way to the next
 const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}`;
 const click = sel => `document.querySelector(${JSON.stringify(sel)}).click();`;
 const nav = h => `location.hash=${JSON.stringify(h)};` + T(750); // numbers count up for 0.6 s
@@ -169,7 +169,7 @@ try {
   await A("document.getElementById('inv').requestSubmit();" + T(600));
   const st2 = await A(nav("#/products") + text);
   check("stock 2 pieces → «سفارش بدهید» warning; melt 5 g, old gold 10 g, 100 dollars", /موجودی کم/.test(st2) && /۵ گرم/.test(st2) && /۱۰ گرم/.test(st2) && /۱۰۰ دلار/.test(st2), st2.slice(0, 500));
-  check("old gold bought from a customer counts as «متفرقه» (10 g)", /متفرقه\s*۱۰ گرم/.test(st2) && /از خرید مشتری ۱۰ گرم/.test(st2), st2.slice(0, 300));
+  check("old gold bought from a customer counts as «متفرقه» (10 g)", /۱۰ گرم\s*متفرقه/.test(st2) && /از خرید مشتری ۱۰ گرم/.test(st2), st2.slice(0, 300));
   check("home warns too", /موجودی کم/.test(await A(nav("#/") + text)));
 
   // a single customer's saved invoice shows only each piece's whole price (wage and profit are typed apart, not shown)

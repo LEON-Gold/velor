@@ -5,7 +5,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 /** one bar a day; `hi` is the day drawn strong (today), `tips` the exact figure shown on pointing at or tabbing to a bar */
 export function bars(vals, labels = [], hi = vals.length - 1, label = "", tips = []) {
   const mx = Math.max(...vals, 0) || 1;
-  return `<div class="gbars" role="group" aria-label="${esc(label)}">${vals.map((v, i) => `<div class="gb${i === hi ? " hi" : ""}${v > 0 ? "" : " z"}" tabindex="0" role="img" aria-label="${esc(tips[i] || "")}" data-t="${esc(tips[i] || "")}" style="--h:${v > 0 ? Math.max(3, Math.round(v / mx * 100)) : 0}%"><i></i><span>${labels[i] || ""}</span></div>`).join("")}</div>`;
+  return `<div class="gbars" role="group" aria-label="${esc(label)}">${vals.map((v, i) => `<div class="gb${i === hi ? " hi" : ""}${v > 0 ? "" : " z"}" tabindex="0" role="img" aria-label="${esc(tips[i] || "")}" data-t="${esc(tips[i] || "")}" style="--k:${i};--h:${v > 0 ? Math.max(3, Math.round(v / mx * 100)) : 0}%"><i></i><span>${labels[i] || ""}</span></div>`).join("")}</div>`;
 }
 
 /** a thin line of plain numbers over a fading fill, with a lit point on the last one (its height is `--y`, in px of an h-high box) */

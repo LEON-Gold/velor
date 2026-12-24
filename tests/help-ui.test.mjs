@@ -62,7 +62,7 @@ async function device(origin, hash = "", fresh) { // fresh: a browser of its own
   f.size = (w, mobile) => send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile }, sessionId);
   f.shot = async (file, vp) => { const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: !vp }, sessionId); fs.writeFileSync(file, Buffer.from(r.result.data, "base64")); }; return f;
 }
-const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
+const T = ms => `await new Promise(r=>setTimeout(r,${ms}));{const t0=Date.now();while(document.documentElement.matches(":active-view-transition")&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));}`; // and until one page has given way to the next
 const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}`;
 const click = sel => `document.querySelector(${JSON.stringify(sel)}).click();`;
 const nav = h => `location.hash=${JSON.stringify(h)};` + T(750);
@@ -93,7 +93,7 @@ try {
   const sh = await A(nav("#/invoices") + click(".top [data-act=help]") + T(300) + "const d=document.querySelector('dialog.help-dlg[open]');return d?[d.innerText,d.getBoundingClientRect().left,d.getBoundingClientRect().width,innerWidth]:null");
   check("1366: help opens as a side panel on the left with the page's text", sh && /فاکتورها/.test(sh[0]) && /قدم‌به‌قدم/.test(sh[0]) && sh[1] < 2 && sh[2] <= 421, JSON.stringify(sh && sh.slice(1)));
   await A(T(300)); await A.shot(path.join(SHOTS, "sheet-1366-light.png"), 1);
-  check("the panel closes", await A(click("dialog.help-dlg [data-x]") + T(200) + "return !document.querySelector('dialog.help-dlg')"));
+  check("the panel closes", await A(click("dialog.help-dlg [data-x]") + T(450) + "return !document.querySelector('dialog.help-dlg')"));
   const hp = await A(nav("#/help") + text);
   check("#/help (owner): every one of the 27 sections, in groups", await A("return document.querySelectorAll('.hcard').length") === 27 && /کار روزانه/.test(hp) && /مدیر/.test(hp), hp.slice(0, 300));
   check("#/help/fi-profit opens that section", await A(nav("#/help/fi-profit") + "return document.getElementById('h-fi-profit').open"));

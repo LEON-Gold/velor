@@ -1,9 +1,10 @@
 # the picture behind the pages: a jeweller's velvet bust with a gold chain and the new mark as its pendant. All geometry is made here.
 #   python stage.py <out.png> <width> <height> <samples> [light|dark]     (needs the bpy package, Blender 5.3; css/stage*.webp are 1920 × 1200)
+#   … --sway <folder> <frames>   the 480 × 480 square around the pendant while it turns a little on its chain, one full swing (css/sway*.webm)
 import bpy, sys, math, json, random, re, os
 import numpy as np
 from mathutils import Vector, Matrix
-args = [a for a in sys.argv[1:] if not a.startswith("--")]; out, W, H, SPP = args[0], int(args[1]), int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else "dark"
+SWAY = sys.argv[sys.argv.index("--sway") + 1:][:2] if "--sway" in sys.argv else None; args = sys.argv[1:sys.argv.index("--sway")] if SWAY else sys.argv[1:]; out, W, H, SPP = args[0], int(args[1]), int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else "dark"
 here = os.path.dirname(os.path.abspath(__file__)); random.seed(7)
 LIGHT = MODE == "light"
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; col = sc.collection
@@ -93,9 +94,9 @@ for P in polys:
         if y0 != y1: IN ^= ((y0 > Y) != (y1 > Y)) & (X < dx * (Y - y0) / dy + x0)
 D = np.sqrt(D2) * np.where(IN, 1, -1); u = np.clip(D / 5.5, 0, 1); q = np.clip(D / 34, 0, 1); HZ = 9 + 5.5 * np.sqrt(1 - (1 - u) ** 2) + 1.5 * (1 - (1 - q) ** 2); HZ[D <= 0] = -8
 near = D > -.6; idx = -np.ones(X.shape, int); idx[near] = np.arange(near.sum()); vv = np.stack([X[near], -Y[near], HZ[near]], 1); a, b, c4, d4 = idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]; ok = (a >= 0) & (b >= 0) & (c4 >= 0) & (d4 >= 0); ff = np.stack([a[ok], d4[ok], c4[ok], b[ok]], 1)
-pm = bpy.data.meshes.new("pendant"); pm.from_pydata(vv.tolist(), [], ff.tolist()); pm.materials.append(gold); pm.polygons.foreach_set("use_smooth", [True] * len(pm.polygons)); o = obj("pendant", pm)
+pm = bpy.data.meshes.new("pendant"); pm.from_pydata(vv.tolist(), [], ff.tolist()); pm.materials.append(gold); pm.polygons.foreach_set("use_smooth", [True] * len(pm.polygons)); o = pend = obj("pendant", pm)
 up = Vector((0, 0, 1)); nn = Vector((0, nrm.y, nrm.z)).normalized(); zf = nn; xf = up.cross(zf).normalized(); yf = zf.cross(xf); M = Matrix((xf, yf, zf)).transposed().to_4x4() @ Matrix.Scale(SIZE, 4); c = low + nn * .035 - yf * (.365 + .075); M.translation = c; o.matrix_world = M
-bail = torus("bail", .042, .0125, 1.0); o = obj("bail", bail); o.matrix_world = Matrix.Translation(low + nn * .02 - yf * .052) @ Matrix((zf, yf, xf)).transposed().to_4x4()
+bail = torus("bail", .042, .0125, 1.0); o = bailo = obj("bail", bail); o.matrix_world = Matrix.Translation(low + nn * .02 - yf * .052) @ Matrix((zf, yf, xf)).transposed().to_4x4()
 focus = c
 
 # ---------- cloth behind, gold dust ----------
@@ -141,4 +142,13 @@ try: pr.compute_device_type = "METAL"; pr.get_devices(); [setattr(d, "use", True
 except Exception as e: print("cpu", e)
 sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 8; sc.cycles.sample_clamp_indirect = 6
 sc.render.resolution_x, sc.render.resolution_y = W, H; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .55 if LIGHT else .1
-sc.render.filepath = out; sc.render.image_settings.file_format = "PNG"; bpy.ops.render.render(write_still=True); print("done", out)
+sc.render.image_settings.file_format = "PNG"
+if not SWAY: sc.render.filepath = out; bpy.ops.render.render(write_still=True); print("done", out); sys.exit()
+sc.render.use_border = sc.render.use_crop_to_border = True; b = sc.render; X0, Y0, Q = 720, 333, 480 # the square, in the 1920 × 1200 picture
+b.border_min_x, b.border_max_x, b.border_min_y, b.border_max_y = X0 / 1920, (X0 + Q) / 1920, 1 - (Y0 + Q) / 1200, 1 - Y0 / 1200
+sc.render.use_persistent_data = True; P0, B0 = pend.matrix_world.copy(), bailo.matrix_world.copy(); N = int(SWAY[1])
+for k in range(N):
+    a = 2 * math.pi * k / N; turn = Matrix.Rotation(math.radians(7.5) * math.sin(a), 4, yf) @ Matrix.Rotation(math.radians(1.1) * math.sin(a + 1.1), 4, zf)
+    T = Matrix.Translation(low) @ turn @ Matrix.Translation(-low); pend.matrix_world = T @ P0; bailo.matrix_world = T @ B0
+    sc.render.filepath = os.path.join(SWAY[0], f"{k:03d}.png"); bpy.ops.render.render(write_still=True)
+print("done", N)

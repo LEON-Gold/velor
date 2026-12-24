@@ -1,0 +1,73 @@
+// how pages, panes and dialogs move (2.0.0, owner 2026-12-25: «نرم باشه … تو دسته‌بندی لوکس»). The rules: a figure never counts through
+// wrong amounts, nothing waits for a movement to end before it can be used, and a PC set to «کاهش حرکت» sees none of it.
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), wideQ = matchMedia("(min-width: 1180px)"), midQ = matchMedia("(min-width: 900px)");
+const EASE = "cubic-bezier(.22,1,.3,1)", $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const still = () => calm.matches || document.hidden || !document.body.animate;
+
+/** when the last press was: a repaint right after it is the answer to that press, so its panes may fade; typing never does */
+export let pressAt = -1e9;
+addEventListener("click", () => { pressAt = performance.now(); }, true);
+
+/** one page gives way to the next: the old one fades while the new one arrives; without the browser's help it simply changes */
+export function turn(paint) {
+  if (!document.startViewTransition || still() || $("dialog[open]") || document.body.classList.contains("printing") || /^#\/print/.test(location.hash)) return paint();
+  const t = document.startViewTransition(paint); t.ready.catch(() => {}); t.finished.catch(() => {});
+}
+/** light or dark spreads from the button that was pressed */
+export function turnTheme(set, from) {
+  if (!document.startViewTransition || still()) return set();
+  const b = from?.getBoundingClientRect(), x = b ? b.left + b.width / 2 : innerWidth / 2, y = b ? b.top + b.height / 2 : 0, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), root = document.documentElement;
+  root.classList.add("vt-theme"); const t = document.startViewTransition(set), end = () => root.classList.remove("vt-theme");
+  t.ready.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 700, easing: "cubic-bezier(.5,0,.15,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+  t.finished.then(end, end);
+}
+
+/** the panes of a new page arrive one after another, and the first rows of a list after their pane */
+export function arrive() {
+  if (still()) return; let k = 0;
+  const up = e => { e.style.setProperty("--i", Math.min(k++, 9)); e.classList.add("rise"); $$(":scope > .list > .row, :scope > .row", e).slice(0, 12).forEach((r, n) => { r.style.setProperty("--n", n); r.classList.add("rowin"); }); };
+  const into = e => e.matches(".cols, .deck, .grid-cards, .mkgrid, .stack, form.stack, .inv-form") ? [...e.children].forEach(into) : k < 24 && up(e);
+  $$(".body > *").forEach(into);
+}
+
+/** where the lit item of the menu and of each row of tabs was before a repaint, so that the light slides to the new one */
+export function keepPlace() {
+  const nav = $(".snav"), at = e => e && { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight };
+  return { top: nav ? nav.scrollTop : 0, nav: at($(".snav a.on")), seg: Object.fromEntries($$("#main .seg").map(s => [segKey(s), at($(".on", s))])) };
+}
+const segKey = s => { const b = $("button", s); return b ? (b.dataset.act || b.id || s.id || "") + (b.dataset.fe || "") + $$("button", s).length : ""; };
+const slide = (e, a) => { if (!e || !a) return; const b = { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth }; if (!b.w || (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.w - b.w) < 1)) return;
+  e.animate({ transform: [`translate(${a.x + a.w / 2 - b.x - b.w / 2}px, ${a.y - b.y}px) scaleX(${a.w / b.w})`, "none"] }, { duration: 460, easing: EASE, pseudoElement: "::before" }); };
+export function takePlace(was) {
+  const nav = $(".snav"), on = nav && $("a.on", nav);
+  if (nav && midQ.matches) { nav.scrollTop = was.top; const lo = on ? on.offsetTop - nav.clientHeight + on.offsetHeight + 12 : 0; if (nav.scrollTop < lo) nav.scrollTop = lo; }
+  if (still()) return; if (midQ.matches) slide(on, was.nav);
+  for (const s of $$("#main .seg")) slide($(".on", s), was.seg[segKey(s)]);
+}
+
+/** the pendant of the big picture turns a little on its chain (css/sway-*.webm, laid exactly over the still); one element for the
+    life of the page, so a repaint does not start it again. Phones, PCs that cannot play it and «کاهش حرکت» keep the still */
+let film = null;
+export function sway() {
+  const home = $(".page:has(.deck)"), host = home || ($(".gate") && $("#main"));
+  if (!host || calm.matches || !(home ? wideQ : midQ).matches) { film?.pause(); return; }
+  const src = `css/sway-${home && document.documentElement.dataset.theme === "light" ? "light" : "dark"}.webm`;
+  if (!film) {
+    film = Object.assign(document.createElement("video"), { className: "sway", muted: true, loop: true, playsInline: true, tabIndex: -1 }); film.setAttribute("aria-hidden", "true");
+    film.addEventListener("playing", () => film.classList.add("on"));
+  }
+  if (film.dataset.src !== src) { film.classList.remove("on"); film.dataset.src = src; film.src = src; }
+  host.prepend(film); film.play().catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (film?.isConnected) document.hidden ? film.pause() : film.play().catch(() => {}); });
+
+/** a dialog leaves in its own time (its way out is in css/velvet.css) and only then goes out of the page */
+export const gone = d => still() ? d.remove() : setTimeout(() => d.remove(), 320);
+
+/** the still life leans a little after the pointer */
+let lean = 0;
+addEventListener("pointermove", e => {
+  if (lean || e.pointerType === "touch" || calm.matches || !midQ.matches) return;
+  lean = requestAnimationFrame(() => { lean = 0; const s = $(".scene"); if (!s) return;
+    s.style.setProperty("--dx", ((e.clientX / innerWidth - .5) * -14).toFixed(1) + "px"); s.style.setProperty("--dy", ((e.clientY / innerHeight - .5) * -8).toFixed(1) + "px"); });
+}, { passive: true });

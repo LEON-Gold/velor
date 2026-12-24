@@ -11,11 +11,12 @@ const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/M
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0;
 export const check = (n, ok, x = "") => { console.log((ok ? "ok   " : "FAIL ") + n + (!ok && x !== "" ? "  → " + String(x).slice(0, 600) : "")); if (!ok) fails++; return ok; };
-export const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
+// a wait, and then until one page has given way to the next (while it does, the browser's own overlay counts in the page's width)
+export const T = ms => `await new Promise(r=>setTimeout(r,${ms}));{const t0=Date.now();while(document.documentElement.matches(":active-view-transition")&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));}`;
 export const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}`;
 export const text = "return document.getElementById('main').innerText;";
 export const login = (u, p) => set("#lg [name=u]", u) + set("#lg [name=p]", p) + "document.getElementById('lg').requestSubmit();" + T(900);
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".webm": "video/webm", ".webmanifest": "application/manifest+json" };
 
 /* what the program keeps on the PC lives in this process, so closing the window and opening it again behaves like Windows */
 const NATIVE = `window.vellorDesktop = "2.0.0"; window.__calls = [];
