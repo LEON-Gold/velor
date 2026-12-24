@@ -1,0 +1,20 @@
+// the hours of the automatic backup (js/bkplan.js): node tests/bkplan.test.mjs
+import { plan, due, next, PLAN0 } from "../js/bkplan.js";
+let fails = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "" : `  ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`)); if (!ok) fails++; };
+const t = (h, m = 0, d = 10) => new Date(2027, 0, d, h, m).getTime();
+eq("nothing saved: every 5 hours", plan(null), { ...PLAN0 });
+eq("odd values fall back", plan({ mode: "x", every: 7, at: ["25:00", "9:5"] }), { mode: "every", every: 5, at: [] });
+eq("fixed hours without any hour is not a silent «off»", plan({ mode: "at", at: [] }).mode, "every");
+eq("hours are sorted and unique", plan({ mode: "at", at: ["21:00", "09:30", "21:00"] }).at, ["09:30", "21:00"]);
+const E5 = plan({ mode: "every", every: 5 }), AT = plan({ mode: "at", at: ["14:00", "21:00"] }), OFF = plan({ mode: "off" });
+eq("never made: due now", [due(E5, 0, t(9)), due(AT, 0, t(9)), due(OFF, 0, t(9))], [true, true, false]);
+eq("every 5 hours: 4:59 no, 5:00 yes", [due(E5, t(9), t(13, 59)), due(E5, t(9), t(14))], [false, true]);
+eq("every 5 hours: next", next(E5, t(9), t(10)), t(14));
+eq("closed overnight: due at opening", due(E5, t(21), t(9, 0, 11)), true);
+eq("fixed hours: before, at and after 14:00", [due(AT, t(9), t(13, 59)), due(AT, t(9), t(14)), due(AT, t(14, 1), t(15))], [false, true, false]);
+eq("fixed hours: next today, then tomorrow", [next(AT, t(14, 1), t(15)), next(AT, t(21, 1), t(22))], [t(21), t(14, 0, 11)]);
+eq("fixed hours: last night's was missed, due in the morning", due(AT, t(14, 1), t(9, 0, 11)), true);
+eq("fixed hours: last night's was made, nothing in the morning", due(AT, t(21, 2), t(9, 0, 11)), false);
+eq("clock put back: due instead of waiting for days", due(E5, t(9, 0, 15), t(9)), true);
+eq("off: never", [due(OFF, t(9), t(9, 0, 20)), next(OFF, t(9), t(10))], [false, 0]);
+console.log(fails ? `\n${fails} FAILED` : "\nall passed"); process.exit(fails ? 1 : 0);

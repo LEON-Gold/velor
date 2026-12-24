@@ -6,6 +6,8 @@
 
 const CFG = { owner: "LEON-Gold", repo: "vellor-data", branch: "main", file: "db.json" };
 export const COLS = ["parties", "invoices", "payments", "products", "expenses", "prices", "users", "settings", "orders", "log", "counts"];
+/* the Windows program (offline, one PC): nothing is ever sent anywhere, so there is no key, no queue of changes to send */
+const DESK = !!globalThis.vellorDesktop;
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 // tests point this at a stand-in for GitHub
@@ -26,17 +28,18 @@ function openDb() {
   });
 }
 // in the Windows app the PC holds the only copy, so a write counts as done only once it is on the disk (a power cut loses nothing)
-const DUR = globalThis.vellorDesktop ? { durability: "strict" } : {};
+const DUR = DESK ? { durability: "strict" } : {};
 const tx = (store, mode, fn) => new Promise((ok, bad) => { const t = idb.transaction(store, mode, DUR), s = t.objectStore(store), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => bad(t.error); });
 const kvGet = k => tx("kv", "readonly", s => s.get(k));
 const kvPut = (k, v) => tx("kv", "readwrite", s => s.put(v, k));
 let saveTimer = 0;
 function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(() => persistNow().catch(() => emit("saveerr")), 50); }
-export async function persistNow() { clearTimeout(saveTimer); await kvPut("data", data); await kvPut("pending", [...pending]); await kvPut("pendingPhotos", [...pendingPhotos]); }
+export async function persistNow() { clearTimeout(saveTimer); await kvPut("data", data); if (DESK) { pending.clear(); pendingPhotos.clear(); return; } await kvPut("pending", [...pending]); await kvPut("pendingPhotos", [...pendingPhotos]); }
 
 export async function init() {
   idb = await openDb();
   const d = await kvGet("data"); if (d) { data = empty(); for (const c of COLS) data[c] = d[c] || {}; }
+  if (DESK) return;
   pending = new Set((await kvGet("pending")) || []); pendingPhotos = new Set((await kvGet("pendingPhotos")) || []);
   lastSync = lsGet("vellor.lastSync") || "";
   if (key()) { status = "sync"; sync(); }
@@ -117,10 +120,13 @@ export function logInfo() {
   return { n: L.length, start: L.reduce((m, e) => Math.min(m, e.at), Infinity), archived: meta.before || 0, bytes: JSON.stringify(data.log).length };
 }
 export const logEntries = () => liveLog().sort(newest);
+const archiveOf = (old, T) => new Blob([JSON.stringify({ app: "vellor", v: 1, at: new Date().toISOString(), kind: "log-archive", before: T, data: { log: Object.fromEntries(old.map(e => [e.id, e])) }, photos: {} })], { type: "application/json" });
+/** the file archiveLog would make, without touching the log: the program saves it first */
+export const archiveFile = T => archiveOf(liveLog().filter(e => e.at < T), T);
 /** moves entries older than T into a backup-shaped file (it can be brought back with the normal restore) and leaves tombstones */
 export function archiveLog(T) {
   const old = liveLog().filter(e => e.at < T); if (!old.length) return null;
-  const file = new Blob([JSON.stringify({ app: "vellor", v: 1, at: new Date().toISOString(), kind: "log-archive", before: T, data: { log: Object.fromEntries(old.map(e => [e.id, e])) }, photos: {} })], { type: "application/json" });
+  const file = archiveOf(old, T);
   const now = Date.now();
   for (const e of old) { data.log[e.id] = { id: e.id, del: true, u: Math.max(now, (e.u || 0) + 1) }; pending.add("log/" + e.id); }
   const m = data.settings.logmeta, u = Math.max(now, ((m && m.u) || 0) + 1);
@@ -152,7 +158,7 @@ export async function photoUrl(id) {
 }
 
 // ---------- GitHub ----------
-export const key = () => lsGet("vellor.key") || "";
+export const key = () => DESK ? "" : lsGet("vellor.key") || "";
 function headers(extra = {}) { return { Accept: "application/vnd.github+json", Authorization: "Bearer " + key(), ...extra }; }
 const err = (st, msg) => Object.assign(new Error(msg || "github " + st), { status: st });
 const toB64 = str => { const u = new TextEncoder().encode(str); let o = ""; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
@@ -221,7 +227,7 @@ export function sync() {
 }
 /** checks the key can read and write the data repo, keeps it, and merges this device's data with the shared copy */
 export async function connect(k) {
-  k = String(k || "").trim(); if (!k) throw err(0, "empty");
+  k = String(k || "").trim(); if (!k || DESK) throw err(0, "empty");
   const r = await fetch(API, { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + k }, cache: "no-store" });
   if (!r.ok) throw err(r.status === 404 ? 403 : r.status);
   const j = await r.json(); if (!j.permissions || !j.permissions.push) throw err(403);
@@ -240,10 +246,23 @@ export async function exportAll() {
   const photos = {}; for (const id of await tx("photos", "readonly", s => s.getAllKeys())) photos[id] = await blobB64(await tx("photos", "readonly", s => s.get(id)));
   return new Blob([JSON.stringify({ app: "vellor", v: 1, at: new Date().toISOString(), data, photos })], { type: "application/json" });
 }
+/* a backup file can come from anywhere, so only what the app itself writes is taken from it (security, 2026-12-25): known
+   collections, records that are objects, ids made of plain letters (an id goes into links and buttons) and real photo data */
+const ID = /^[\w:.@-]{1,80}$/, IDKEYS = new Set(["id", "partyId", "productId", "variantId", "supplierId", "rid", "by", "editedBy", "acct", "dep", "grp", "svc", "from", "to", "pid", "vid", "idPhoto", "photo", "method", "k", "cat", "cur", "u"]);
+const idsOk = (v, k) => v == null ? true : Array.isArray(v) ? v.every(x => idsOk(x, k)) : typeof v === "object" ? Object.entries(v).every(([a, x]) => a !== "__proto__" && idsOk(x, a)) : typeof v !== "string" || v === "" || !IDKEYS.has(k) || !/[<>"'`&]/.test(v);
+function readBackup(txt) {
+  let j; try { j = JSON.parse(txt); } catch { throw err(0, "not a Vellor backup"); }
+  if (!j || j.app !== "vellor" || !j.data || typeof j.data !== "object") throw err(0, "not a Vellor backup");
+  const out = {};
+  for (const c of COLS) { const L = j.data[c]; if (L == null) continue; if (typeof L !== "object" || Array.isArray(L)) throw err(1, "bad " + c);
+    out[c] = {}; for (const [id, r] of Object.entries(L)) { if (!ID.test(id) || !r || typeof r !== "object" || Array.isArray(r) || (r.id != null && r.id !== id) || !idsOk(r)) throw err(1, "bad record in " + c); out[c][id] = { ...r, id }; } }
+  const photos = Object.entries(j.photos || {}); if (photos.some(([id, b]) => !ID.test(id) || typeof b !== "string" || !/^[A-Za-z0-9+/=]*$/.test(b))) throw err(1, "bad photo");
+  return { data: out, photos: Object.fromEntries(photos) };
+}
 export async function importAll(file) {
-  const j = JSON.parse(await file.text()); if (j.app !== "vellor" || !j.data) throw err(0, "not a Vellor backup");
+  const j = readBackup(await file.text());
   merge(Object.fromEntries(COLS.map(c => [c, Object.fromEntries(Object.entries(j.data[c] || {}).map(([id, r]) => [id, { ...r, u: Math.max(r.u || 0, Date.now(), ((data[c] || {})[id] || {}).u + 1 || 0) }]))])), true);
   for (const c of COLS) for (const id of Object.keys(j.data[c] || {})) pending.add(c + "/" + id);
-  for (const [id, b64] of Object.entries(j.photos || {})) { const b = await (await fetch("data:image/jpeg;base64," + b64)).blob(); await tx("photos", "readwrite", s => s.put(b, id)); pendingPhotos.add(id); }
+  for (const [id, b64] of Object.entries(j.photos || {})) { const b = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: "image/jpeg" }); await tx("photos", "readwrite", s => s.put(b, id)); pendingPhotos.add(id); }
   await persistNow(); emit("data"); soonPush();
 }

@@ -339,7 +339,7 @@ try {
   await D(nav("#/inv/new?party=" + M.id) + click("[data-act=addrow][data-s=sale]") + T(200) + set("#sec-sale [name=desc]", "گوشواره") + set("#sec-sale [name=weight]", "1") + T(100));
   check("Danial's own name is the default «ثبت‌کننده»", await D("return document.querySelector('#inv [name=seller]').value==='دانیال'"));
   await D(click("[data-act=secadd][data-s=pays]") + T(200) + click("[data-act=addrow][data-s=pays]") + T(200) + set("#sec-pays [name=method]", "snapp") + T(300));
-  check("اسنپ‌پی is a payment method and asks only for its order number", await D("return [...document.querySelectorAll('#sec-pays [name=method] option')].map(o=>o.textContent).join()==='نقد,کارتخوان,کارت به کارت,چک,اسنپ‌پی,دیجی‌پی,تارا,ازکی‌پی,ترب‌پی,تخفیف ریالی,سود و زیان انباشته'&&!!document.querySelector('#sec-pays [name=rno]')&&!document.querySelector('#sec-pays [name=rcard]')"));
+  check("اسنپ‌پی is a payment method and asks only for its order number", await D("return [...document.querySelectorAll('#sec-pays [name=method] option')].map(o=>o.textContent).join()==='نقد,کارتخوان,کارت به کارت,چک,اسنپ‌پی,دیجی‌پی,تارا,ازکی‌پی,ترب‌پی,ارز به نرخ,تخفیف ریالی,سود و زیان انباشته,درصد'&&!!document.querySelector('#sec-pays [name=rno]')&&!document.querySelector('#sec-pays [name=rcard]')"));
   await D(set("#sec-pays [name=amount]", "120000000") + set("#sec-pays [name=rno]", "998877") + "document.getElementById('inv').requestSubmit();" + T(600));
   check("saved with its order number", (await D(recs("invoices"))).some(i => (i.pays || []).some(p => p.method === "snapp" && p.rcpt && p.rcpt.no === "998877")));
   await D("await __vellor.DB.sync();"); await A("await __vellor.DB.sync();" + T(400));
@@ -364,7 +364,7 @@ try {
   const in0 = await A("return document.getElementById('main').innerText.length");
   await A("document.getElementById('inv').requestSubmit();" + T(600));
   const DI = (await A(recs("invoices"))).find(i => (i.pays || []).some(p => p.method === "disc"));
-  check("saved with the discount row", DI && DI.pays[0].amount === 500000);
+  check("saved with the discount row", DI && DI.pays[0].amount === 500000, await A("return (document.getElementById('toast')||{}).textContent+' | '+location.hash+' | '+document.getElementById('main').innerText.slice(0,300)"));
   await A(`__vellor.DB.remove('invoices','${'$'}{DI.id}')`.replace("${DI.id}", DI.id));
   // an invoice number typed by hand; the same number again is refused
   const mkNo = async no => { await A(nav("#/inv/new?party=" + M.id) + T(200) + set("#inv [name=no]", no) + click("[data-act=secadd][data-s=pays]") + T(150) + click("[data-act=addrow][data-s=pays]") + T(200) + set("#sec-pays [name=amount]", "1000000") + set("#inv [name=seller]", "مدیر") + T(200) + "document.getElementById('inv').requestSubmit();" + T(600)); };

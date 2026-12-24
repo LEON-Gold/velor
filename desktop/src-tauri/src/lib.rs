@@ -86,8 +86,11 @@ pub fn run() {
                     if inside(u) {
                         return true;
                     }
-                    use tauri_plugin_opener::OpenerExt;
-                    let _ = opener.opener().open_url(u.as_str(), None::<&str>);
+                    // only a web page, a phone number or a mail address; never a file or another program's address
+                    if matches!(u.scheme(), "http" | "https" | "tel" | "mailto") {
+                        use tauri_plugin_opener::OpenerExt;
+                        let _ = opener.opener().open_url(u.as_str(), None::<&str>);
+                    }
                     false
                 })
                 .build()?;

@@ -8,10 +8,12 @@ import * as FE from "./fi-e.js?v=1";
 import { HELP, helpKey } from "./help.js?v=5";
 import * as GL from "./glass.js?v=2";
 import * as PS from "./paysvc.js?v=2";
+import * as BK from "./bkplan.js?v=1";
 import { num, digits, fa, gr, r0, g3, faDigits, lab, MITHQAL, pctOk, FX, fxName, fxFmt, itemCalc, buyCalc, meltCalc, tradeCalc, invCalc, normalize, addBal, balance, priceOn, period, report, stock, holdings, nidOk, cardOk, latin, tillCalc } from "./calc.js?v=27";
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fad = s => esc(faDigits(s)); // digits in Persian, safe inside a page: a number can come from a backup file made elsewhere
 const main = () => $("#main");
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
@@ -51,7 +53,13 @@ function acctFields(l, f) {
 }
 const shop = () => DB.get("settings", "shop") || { name: "گالری ولور", tax: 0, wage: 0, profit: 0, terms: "" };
 const todayPrice = () => priceOn(DB.all("prices"), day());
-const me = () => { const u = DB.get("users", lsGet("vellor.user") || ""); return u && !u.off ? u : null; };
+const OFFLINE = !!window.vellorDesktop;
+/* who is signed in (security, 2026-12-25): in the Windows program only until the program closes, so whoever opens it next
+   needs a password; before, the manager of yesterday was still signed in. A browser keeps it on the device, as before. */
+const sess = OFFLINE ? { get: () => { try { return sessionStorage.getItem("vellor.user"); } catch { return null; } }, set: v => { try { v ? sessionStorage.setItem("vellor.user", v) : sessionStorage.removeItem("vellor.user"); } catch {} } }
+  : { get: () => lsGet("vellor.user"), set: v => lsSet("vellor.user", v || null) };
+if (OFFLINE) lsSet("vellor.user", null);
+const me = () => { const u = DB.get("users", sess.get() || ""); return u && !u.off ? u : null; };
 const isOwner = () => (me() || {}).role === "owner";
 DB.setWho(() => (me() || {}).id || ""); // the change log records who made each step
 const partyName = id => (DB.get("parties", id) || {}).name || "—";
@@ -107,7 +115,7 @@ function shell(title, body, o = {}) {
       <button class="btn pri snew" data-act="newdoc">+ سند جدید</button>
       <div class="snav">${NAVG.concat([["", ["#/more"]]]).map(([g, L]) => { const V = L.map(navItem).filter(navSeen); return (V.length && g ? `<span class="sgrp d">${g}</span>` : "")
         + V.map(([href, t, d, , w]) => `<a href="${href}" class="${w}${on(href) ? " on" : ""}"${on(href) ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${t}</span></a>`).join(""); }).join("")}</div>
-      <div class="sfoot"><span>${esc(u.name || "")} · ${u.role === "owner" ? "مدیر" : "فروشنده"}</span><button class="lnk" data-act="logout">خروج</button></div></nav>
+      <div class="sfoot"><span>${esc(u.name || "")} · ${u.role === "owner" ? "مدیر" : "فروشنده"}</span><span class="sfb">${OFFLINE ? `<button class="lnk" data-act="lock">قفل</button>` : ""}<button class="lnk" data-act="logout">خروج</button></span></div></nav>
     <div class="page"><header class="top"><div class="ttl">${o.back ? `<button class="ic back" data-act="back" aria-label="بازگشت"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>` : `<span class="mark m" aria-hidden="true">${emblem("sm")}</span>`}<div><h1>${esc(title)}</h1>${o.sub ? `<p>${o.sub}</p>` : ""}</div></div>
       <div class="tacts">${(k => k ? `<button class="ic hbtn" data-act="help" data-k="${k}" aria-label="راهنمای این صفحه" title="راهنما">؟</button>` : "")(pageHelp(h))}<button class="ic thm" data-act="theme" aria-label="حالت روشن یا تیره"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       <button class="sync ${DOT[i.status]}" data-act="syncinfo" aria-label="همگام‌سازی: ${SYNC[i.status]}"><i></i><span>${SYNC[i.status]}</span></button></div></header>
@@ -131,7 +139,6 @@ function countUp(root) {
 
 // ---------- first run: connection, owner, sign-in ----------
 /* the Windows app (2026-12-21, owner: «نصب روی ویندوز»): runs offline on one PC, no GitHub; a fresh install starts from a backup file or empty */
-const OFFLINE = !!window.vellorDesktop;
 // the program's own commands (desktop/src-tauri/src): backups to a folder and closing; null in a browser
 const NB = OFFLINE && window.__TAURI__?.core ? window.__TAURI__.core.invoke : null;
 // the shop's only copy lives on this PC: ask the WebView never to clear it to free space
@@ -169,7 +176,7 @@ function connectView(msg = "") {
     let k = null; for (const x of [...new Set([pass, f.p.value])]) { try { k = await openKey(en, x); break; } catch {} }
     if (!k) return fail("رمز درست نیست.");
     try { await DB.connect(k); } catch (x) { return fail(x.status === 401 || x.status === 403 ? "کلید مغازه عوض شده؛ از مدیر بخواهید رمزتان را دوباره بگذارد." : "به گیت‌هاب وصل نشد؛ اینترنت را بررسی کنید."); }
-    lsSet("vellor.lastUser", en.u); lsSet("vellor.user", en.u); go("#/"); render(); };
+    lsSet("vellor.lastUser", en.u); sess.set(en.u); go("#/"); render(); };
   $("#cn").onsubmit = async e => { e.preventDefault(); const b = $("button", e.target); b.disabled = true; b.textContent = "در حال اتصال…";
     try { await DB.connect(e.target.k.value); render(); } catch (x) { connectView(x.status === 401 || x.status === 403 ? "این کلید اجازه‌ی خواندن و نوشتن مخزن vellor-data را ندارد." : x.status === 0 ? "کلید را بنویسید." : "به گیت‌هاب وصل نشد؛ اینترنت را بررسی کنید."); } };
 }
@@ -264,7 +271,7 @@ function ownerSetup() {
     ${field("نام", "n", "", { wide: 1, req: 1 })}${field("رمز", "p", "", { wide: 1, type: "password", ph: "رمز" })}<p class="err"></p><button class="btn pri wide">شروع</button></form></div>`;
   $("#ow").onsubmit = async e => { e.preventDefault(); const f = e.target, n = f.n.value.trim(), p = pw(f.p.value);
     if (!n || !pinOk(p)) { $(".err", f).textContent = "نام و رمز بنویسید: " + PWHELP + "."; return; }
-    const u = await savePass({ name: n, role: "owner" }, p); lsSet("vellor.user", u.id);
+    const u = await savePass({ name: n, role: "owner" }, p); sess.set(u.id);
     if (!DB.get("settings", "shop")) DB.save("settings", { id: "shop", name: "گالری ولور", tax: 0, wage: 0, profit: 0, terms: "" });
     go("#/"); };
 }
@@ -274,6 +281,13 @@ const usersSig = () => DB.all("users").filter(u => !u.off).map(u => u.id + ":" +
    ننویس»): a name and a password typed in, nothing listed or filled in. The fields are marked username / current-password,
    so the phone's password keeper saves the pair and offers to update it when a password changes. A wrong password first
    fetches the latest users from the other devices and tries again: a password changed elsewhere a moment ago still works. */
+/* guessing (security, 2026-12-25): after five wrong passwords or answers the next try has to wait: 30 seconds, then twice as
+   long each time, up to 15 minutes. Kept on the PC, so closing the program does not reset it; the right password does. */
+const guess = { get: () => { try { return JSON.parse(lsGet("vellor.tries")) || {}; } catch { return {}; } },
+  left: () => Math.min(900, Math.max(0, Math.ceil(((guess.get().until || 0) - Date.now()) / 1000))),
+  bad: () => { const n = (guess.get().n || 0) + 1; lsSet("vellor.tries", JSON.stringify({ n, until: n >= 5 ? Date.now() + Math.min(900, 30 * 2 ** (n - 5)) * 1000 : 0 })); },
+  good: () => { const n = guess.get().n || 0; lsSet("vellor.tries", null); if (n >= 5) setTimeout(() => toast(`پیش از این ورود، ${fa(n)} بار رمز اشتباه زده شده بود`, 1), 400); },
+  msg: () => { const s = guess.left(); return s ? `چند بار اشتباه زده شد؛ ${s > 60 ? fa(Math.ceil(s / 60)) + " دقیقه" : fa(s) + " ثانیه"} دیگر دوباره امتحان کنید.` : ""; } };
 function loginView() {
   main().innerHTML = `<div class="gate login"><div class="brand">${emblem("big")}<b>VELLOR</b><span>حسابداری گالری ولور</span></div>
     <form id="lg" class="card" data-us="${esc(usersSig())}" autocomplete="on"><h2>ورود به حساب</h2>
@@ -286,22 +300,23 @@ function loginView() {
   $(".eye", f).onclick = () => { const on = f.p.type === "password"; f.p.type = on ? "text" : "password"; $(".eye", f).classList.toggle("on", on); f.p.focus(); };
   const who = () => { const n = normName(f.u.value).toLowerCase(); return DB.all("users").find(u => !u.off && (normName(u.name).toLowerCase() === n || u.id === f.u.value)); };
   const check = async () => { const u = who(), p = pw(f.p.value); return u && p.length > 0 && (await hashPin(p, u.salt)) === u.pin ? u : null; };
-  const enter = u => { rememberPass(f.u.value.trim(), f.p.value); lsSet("vellor.lastUser", u.id); lsSet("vellor.user", u.id); go("#/"); };
+  const enter = u => { rememberPass(f.u.value.trim(), f.p.value); lsSet("vellor.lastUser", u.id); sess.set(u.id); go("#/"); };
   for (const x of [f.u, f.p]) x.oninput = () => { err.textContent = ""; f.classList.remove("bad"); };
   f.onsubmit = async e => { e.preventDefault(); err.textContent = "";
     if (!f.u.value.trim() || !f.p.value) { err.textContent = "نام کاربری و رمز را بنویسید."; return; }
+    if (guess.left()) { err.textContent = guess.msg(); return; }
     btn.disabled = true; btn.textContent = "در حال ورود…";
     let u = await check();
     if (!u && DB.info().connected) { try { await DB.sync(); } catch {} u = await check(); }
     // still not: this copy may be stale (a Mac Dock app keeps its own copy; its key may be old or it never joined): the password
     // also unlocks the shop's key in p/k.json when it is a long one, then this copy reconnects and takes the new password
-    if (!u) { const n = normName(f.u.value).toLowerCase(), raw = f.p.value;
+    if (!u && !OFFLINE) { const n = normName(f.u.value).toLowerCase(), raw = f.p.value;
       try { const L = await (await fetch("p/k.json?t=" + Date.now(), { cache: "no-store" })).json(), en = (L || []).find(x => normName(x.n).toLowerCase() === n);
         let k = null; if (en) for (const x of [...new Set([pw(raw), raw])]) { try { k = await openKey(en, x); break; } catch {} }
         if (k) { await DB.connect(k); try { await DB.sync(); } catch {} u = DB.get("users", en.u) || await check(); } } catch {} }
-    if (u) return enter(u);
-    btn.disabled = false; btn.textContent = "ورود"; err.textContent = DB.info().status === "auth" ? "این دستگاه از اطلاعات مغازه جدا شده (کلید قدیمی). از «همگام‌سازی» یا لینک مدیر دوباره وصلش کنید."
-      : "نام کاربری یا رمز درست نیست. اگر دستگاه رمز قبلی را خودش پر کرده، پاکش کنید و رمز تازه را بنویسید.";
+    if (u) { guess.good(); return enter(u); }
+    guess.bad(); btn.disabled = false; btn.textContent = "ورود"; err.textContent = DB.info().status === "auth" ? "این دستگاه از اطلاعات مغازه جدا شده (کلید قدیمی). از «همگام‌سازی» یا لینک مدیر دوباره وصلش کنید."
+      : guess.msg() || "نام کاربری یا رمز درست نیست. اگر دستگاه رمز قبلی را خودش پر کرده، پاکش کنید و رمز تازه را بنویسید.";
     f.classList.remove("bad"); void f.offsetWidth; f.classList.add("bad"); f.p.select(); };
 }
 
@@ -335,11 +350,34 @@ function forgotView(name0 = "") {
     if (ans.some(a => !a.trim())) return err.textContent = "جواب هر سه سؤال را بنویسید.";
     if (!pinOk(p)) return err.textContent = "رمز تازه: " + PWHELP + ".";
     if (pw(f.p2.value) !== p) return err.textContent = "تکرار رمز با خود رمز یکی نیست.";
+    if (guess.left()) return err.textContent = guess.msg();
     btn.disabled = true; btn.textContent = "در حال بررسی…";
-    if (!(await answersOk(DB.get("users", u.id) || u, ans))) { btn.disabled = false; btn.textContent = "ذخیره‌ی رمز تازه و ورود"; return err.textContent = "دست‌کم یکی از جواب‌ها درست نیست."; }
+    if (!(await answersOk(DB.get("users", u.id) || u, ans))) { btn.disabled = false; btn.textContent = "ذخیره‌ی رمز تازه و ورود"; guess.bad(); return err.textContent = guess.msg() || "دست‌کم یکی از جواب‌ها درست نیست."; }
+    guess.good();
     const v = await savePass(DB.get("users", u.id) || u, p); if (DB.info().connected) { try { await DB.sync(); } catch {} }
-    await rememberPass(v.name, p); lsSet("vellor.lastUser", v.id); lsSet("vellor.user", v.id); toast("رمز تازه ذخیره شد"); go("#/"); };
+    await rememberPass(v.name, p); lsSet("vellor.lastUser", v.id); sess.set(v.id); toast("رمز تازه ذخیره شد"); go("#/"); };
 }
+
+/* the lock (security, 2026-12-25): the shop's PC stands on the counter, so after some minutes without a touch the page is
+   covered until the same person's password; what was half typed stays as it was. The minutes are set in «پنل مدیر». */
+let lockedUser = "", idleAt = Date.now();
+const lockMin = () => { const v = (DB.get("settings", "security") || {}).lock; return v == null ? 15 : +v; };
+function lockNow() {
+  const u = me(); if (!u || lockedUser) return; lockedUser = u.id; sess.set(""); document.body.classList.add("locked");
+  const d = document.createElement("dialog"); d.className = "lockdlg";
+  d.innerHTML = `<div class="brand">${emblem("big")}</div><form class="card" autocomplete="on"><h2>برنامه قفل است</h2><p class="note">کار نیمه‌تمام سر جایش است.</p>
+    <input name="u" value="${esc(u.name)}" autocomplete="username" readonly hidden><label class="f wide"><span>رمز ${esc(u.name)}</span><input name="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off"></label>
+    <p class="err" aria-live="polite"></p><button class="btn pri wide">باز کردن</button><button type="button" class="btn ghost wide" data-other>ورود با کاربر دیگر</button></form>`;
+  document.body.append(d); d.showModal(); d.oncancel = e => e.preventDefault(); d.onclose = () => { if (lockedUser) d.showModal(); };
+  const f = $("form", d), err = $(".err", d), open = () => { lockedUser = ""; idleAt = Date.now(); document.body.classList.remove("locked"); d.close(); d.remove(); };
+  f.onsubmit = async e => { e.preventDefault(); if (guess.left()) return err.textContent = guess.msg(); if (!f.p.value) return err.textContent = "رمز را بنویسید.";
+    const v = DB.get("users", u.id), ok = v && !v.off && (await hashPin(pw(f.p.value), v.salt)) === v.pin;
+    if (!ok) { guess.bad(); err.textContent = guess.msg() || "رمز درست نیست."; return f.p.select(); }
+    guess.good(); sess.set(u.id); open(); };
+  $("[data-other]", d).onclick = () => { if (S.inv && !confirm("فاکتور نیمه‌تمام پاک می‌شود. ادامه می‌دهید؟")) return; open(); S.inv = null; $$("dialog").forEach(x => x.close()); lsSet("vellor.lastUser", u.id); go("#/"); };
+}
+if (OFFLINE) { for (const t of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(t, () => { idleAt = Date.now(); }, { passive: true, capture: true });
+  setInterval(() => { if (lockMin() && Date.now() - idleAt > lockMin() * 60e3) lockNow(); }, 5e3); }
 
 // ---------- categories (owner, 2026-11-29: the shop makes its own; the defaults are the usual jewellery kinds) ----------
 const CATS_DEFAULT = [["ring", "انگشتر"], ["necklace", "گردنبند"], ["bracelet", "دستبند"], ["earring", "گوشواره"], ["halfset", "نیم‌ست"], ["set", "سرویس"], ["medal", "مدال"], ["chain", "زنجیر"], ["anklet", "پابند"], ["bangle", "النگو"], ["pendant", "پلاک و آویز"]].map(([k, name]) => ({ k, name }));
@@ -377,6 +415,7 @@ function homeView() {
   shell(shop().name || "گالری ولور", `
     <section class="card price ghero"><div><small>قیمت هر گرم طلای ۱۸ عیار امروز</small><b>${price ? moneyC(price) : "تعیین نشده"}</b></div>
       ${isOwner() ? `<a class="btn sm" href="#/prices">تعیین قیمت</a>` : `<a class="btn sm" href="#/market">بازار</a>`}${GL.line(pHist, 320, 44)}</section>
+    ${nbWarn()}
     <div class="quick home-q"><a class="btn pri" href="#/inv/new">+ فاکتور</a><a class="btn" href="#/party/new/edit">+ طرف‌حساب</a>${own ? `<a class="btn" href="#/expense/new">هزینه</a>` : ""}</div>
     ${low.length ? `<section class="card warnc"><h2>موجودی کم: سفارش بدهید</h2><div class="list">${low.map(p => `<a class="row" href="#/product/${p.id}"><span class="t">${esc(faDigits(p.code))} · ${esc(p.name)}</span><span class="v"><span class="dr">${fa(SK[p.id].qty)} عدد</span><small>حد سفارش ${fa(p.minQty)}</small></span></a>`).join("")}</div></section>` : ""}
     ${own ? `<section class="card gtoday"><h2>امروز</h2><div class="kpis gtiles">
@@ -395,7 +434,7 @@ function homeView() {
     <section class="card"><h2>آخرین فاکتورها</h2>${recent.length ? `<div class="list">${recent.map(invRow).join("")}</div>` : `<p class="empty">هنوز فاکتوری ثبت نشده.</p>`}</section>`, { sub: dstr(d) });
 }
 const invRow = raw => { const i = invCalc(raw), parts = [i.items.some(l => l.dir !== "in" && !l.ret) && "فروش", i.items.some(l => l.dir === "in" && !l.ret) && "دریافت کالا", i.items.some(l => l.ret) && "مرجوعی", i.buys.length && "خرید از مشتری", i.melt.length && (i.meltBuyR && i.meltSellR ? "خرید و فروش آبشده" : i.meltBuyR ? "خرید آبشده" : i.meltSellR ? "فروش آبشده" : "آبشده"), i.misc.length && "متفرقه", i.fx.length && "ارز", (i.pays.length && !i.items.length && !i.buys.length) && "پول"].filter(Boolean);
-  return `<a class="row" href="#/inv/${i.id}"><span class="t">${esc(partyName(i.partyId))}<em class="tag">${faDigits(i.no || "")}</em></span>
+  return `<a class="row" href="#/inv/${i.id}"><span class="t">${esc(partyName(i.partyId))}<em class="tag">${fad(i.no || "")}</em></span>
     <span class="s">${dstr(i.day)} · ${parts.join("، ") || "—"}${isOwner() && i.seller ? " · " + esc(i.seller) : ""}</span><span class="v"><small>${effect(i.r, i.g, i.fxd)}</small></span></a>`; };
 
 // ---------- invoices ----------
@@ -541,7 +580,7 @@ function secUsed(k) { const I = S.inv;
   return (I[k] || []).length > 0; }
 const secShown = k => k === "meta" || k === primary() || (k === "misc" ? S.inv.misc.length > 0 : secUsed(k) || !!S.secOn[k]);
 function secBody(k) { const I = S.inv, g = I.kind === "g";
-  if (k === "meta") return `<div class="grid">${field("شماره سند (خالی = خودکار)", "no", I.no ? faDigits(I.no) : "", { tel: 1 }).replace("<input", `<input placeholder="${faDigits(S.invFor !== "new" ? (DB.get("invoices", S.invFor) || {}).no || "" : nextNo(I.day))}"`)}${field("تاریخ", "date", dstr(I.day), { tel: 1 })}
+  if (k === "meta") return `<div class="grid">${field("شماره سند (خالی = خودکار)", "no", I.no ? faDigits(I.no) : "", { tel: 1 }).replace("<input", `<input placeholder="${fad(S.invFor !== "new" ? (DB.get("invoices", S.invFor) || {}).no || "" : nextNo(I.day))}"`)}${field("تاریخ", "date", dstr(I.day), { tel: 1 })}
     ${g ? field("سررسید", "due", I.due || "", { tel: 1, ph: "۱۴۰۵/۱۰/۰۱" }) : field("ساعت", "time", I.time || "", { tel: 1, ph: "۱۴:۳۰" })}${field("درصد مالیات (بر اجرت و سود)", "tax", I.tax ? fa(I.tax, 2) : "", { num: 1 })}
     ${select("ثبت‌کننده (روی چاپ نمی‌آید)", "seller", Object.fromEntries([["", "— انتخاب —"]].concat(DB.all("users").filter(u => !u.off).map(u => [u.name, u.name + (u.role === "owner" ? " (مدیر)" : "")]))), I.seller)}</div>`;
   if (k === "note") return `<div class="grid">${field("توضیحات (اختیاری)", "note", I.note, { wide: 1 })}</div>`;
@@ -688,7 +727,7 @@ const effectHTML = b => { const p = []; if (Math.abs(b.r) >= 1) p.push(`<span cl
   return p.length ? p.join("<br>") : `<span class="muted">تسویه</span>`; };
 function partyPicker(pid) {
   const p = DB.get("parties", pid);
-  return `<div class="picker" id="pp">${p ? `<div class="chosen"><b>${esc(p.name)}</b><span>${esc(faDigits(p.phone || ""))}${p.nid ? " · کد ملی " + faDigits(p.nid) : ""}</span><button type="button" class="btn sm ghost" data-act="pclear">تغییر</button></div>`
+  return `<div class="picker" id="pp">${p ? `<div class="chosen"><b>${esc(p.name)}</b><span>${esc(faDigits(p.phone || ""))}${p.nid ? " · کد ملی " + fad(p.nid) : ""}</span><button type="button" class="btn sm ghost" data-act="pclear">تغییر</button></div>`
     : `<label class="f wide psearch"><span>جستجوی طرف‌حساب</span><input id="pq" type="search" placeholder="نام، تلفن یا کد ملی" aria-label="جستجوی طرف‌حساب: نام، تلفن یا کد ملی" autocomplete="off"></label><div id="pr" class="list mini"></div>${partyMenu()}`}</div>`;
 }
 // every party in one menu, by kind (owner 2026-12-06: «طرف حساب رو … منو بذار براش»)
@@ -775,8 +814,8 @@ function sectionsView(i, print) {
     + wrap("متفرقه", T(["#", "", "شرح", "وزن", "عیار", "۷۵۰"], i.misc.map((l, n) => { const c = meltCalc({ ...l, purity: lab(l.karat) }); return [fa(n + 1), l.dir === "in" ? "دریافت" : "پرداخت", esc(l.desc || ""), gr(l.weight), fa(l.karat), gr(c.w750)]; })))
     + wrap("ارز و سکه", T(["#", "", "ارز یا سکه", "تعداد / مبلغ"], i.fx.map((l, n) => [fa(n + 1), l.dir === "in" ? "دریافت" : "پرداخت", fxName(l.cur), fxFmt(l.cur, l.n)])))
     + wrap("درصدها", T(["#", "", "از", "درصد", "مقدار"], (i.pcts || []).map((p, n) => [fa(n + 1), p.dir === "out" ? "پرداختی" : "دریافتی", p.u === "g" ? "جمع گرمی" : "جمع ریالی", fa(p.pct, 2) + "٪", p.u === "g" ? gr(p.grams) + " گرم" : fa(p.amount) + " ریال"])))
-    + wrap("دریافت و پرداخت پول", T(["#", "", "روش", "مبلغ (ریال)", "رسید"], i.pays.concat(i.accR ? [{ method: "pl", dir: i.accR < 0 ? "out" : "in", amount: Math.abs(i.accR) }] : []).map((p, n) => [fa(n + 1), p.method === "pl" ? (p.dir === "out" ? "زیان" : "سود") : p.dir === "out" ? "پرداخت" : "دریافت", PAYX[p.method] || "", fa(p.amount),
-      p.method === "fx" ? `${fxFmt(p.cur, p.n)} ${fxName(p.cur)} × ${fa(p.rate)}` : p.rcpt ? [p.rcpt.no && "رسید " + faDigits(p.rcpt.no), p.rcpt.card && "کارت " + faDigits(p.rcpt.card.replace(/(\d{4})(?=\d)/g, "$1-")), esc(p.rcpt.name || ""), p.rcpt.nid && "کد ملی " + faDigits(p.rcpt.nid)].filter(Boolean).join(" · ") : ""])));
+    + wrap("دریافت و پرداخت پول", T(["#", "", "روش", "مبلغ (ریال)", "رسید"], i.pays.concat(i.accR ? [{ method: "pl", dir: i.accR < 0 ? "out" : "in", amount: Math.abs(i.accR) }] : []).map((p, n) => [fa(n + 1), p.method === "pl" ? (p.dir === "out" ? "زیان" : "سود") : p.dir === "out" ? "پرداخت" : "دریافت", esc(PAYX[p.method] || ""), fa(p.amount),
+      p.method === "fx" ? `${fxFmt(p.cur, p.n)} ${fxName(p.cur)} × ${fa(p.rate)}` : p.rcpt ? [p.rcpt.no && "رسید " + fad(p.rcpt.no), p.rcpt.card && "کارت " + fad(p.rcpt.card.replace(/(\d{4})(?=\d)/g, "$1-")), esc(p.rcpt.name || ""), p.rcpt.nid && "کد ملی " + fad(p.rcpt.nid)].filter(Boolean).join(" · ") : ""])));
 }
 function invView(id) {
   const raw = DB.get("invoices", id); if (!raw) return go("#/invoices");
@@ -799,8 +838,8 @@ const PM = () => { const s = shop(); return { top: s.mTop ?? 40, bottom: s.mBott
 function printInv(id) {
   const raw = DB.get("invoices", id); if (!raw) return go("#/invoices");
   const i = invCalc(raw), p = DB.get("parties", i.partyId) || {}, before = balance(i.partyId, DB.all("invoices"), DB.all("payments"), p, raw), after = addBal({ ...before, fx: { ...before.fx } }, i);
-  printShell(`<div class="pt-head"><b>فاکتور</b><span>شماره ${faDigits(i.no)}</span><span>تاریخ ${dstr(i.day)}</span></div>
-    <div class="who"><span>خریدار: <b>${esc(p.name || "")}</b></span>${p.phone ? `<span>تلفن: ${faDigits(p.phone)}</span>` : ""}${p.nid ? `<span>کد ملی: ${faDigits(p.nid)}</span>` : ""}</div>
+  printShell(`<div class="pt-head"><b>فاکتور</b><span>شماره ${fad(i.no)}</span><span>تاریخ ${dstr(i.day)}</span></div>
+    <div class="who"><span>خریدار: <b>${esc(p.name || "")}</b></span>${p.phone ? `<span>تلفن: ${fad(p.phone)}</span>` : ""}${p.nid ? `<span>کد ملی: ${fad(p.nid)}</span>` : ""}</div>
     ${sectionsView(i, 1)}
     <div class="sum"><div class="pays">${i.price ? `<div>قیمت روز طلا (هر گرم ۱۸ عیار): ${fa(i.price)} ریال</div>` : ""}${i.disc ? `<div>تخفیف: ${fa(i.disc)} ریال</div>` : ""}${i.note ? `<div>توضیحات: ${esc(i.note)}</div>` : ""}</div>
       <div class="nums"><div><span>مانده قبلی</span><b>${balTxt(before)}</b></div><div class="g"><span>این فاکتور</span><b>${balTxt({ r: i.r, g: i.g, fx: i.fxd })}</b></div><div class="g"><span>مانده نهایی</span><b>${balTxt(after)}</b></div></div></div>
@@ -919,7 +958,7 @@ function partyView(id) {
   const p = DB.get("parties", id); if (!p) return go("#/parties");
   const b = balance(id, DB.all("invoices"), DB.all("payments"), p);
   shell(p.name, `<section class="card"><div class="balrow">${balParts(b)}</div><div class="kv"><span>نوع</span><b>${KIND[kindOf(p)]}${p.vip ? ` <em class="tag vip">VIP</em>` : ""}</b></div>
-    ${p.phone ? `<div class="kv"><span>تلفن</span><a href="tel:${esc(digits(p.phone))}">${esc(faDigits(p.phone))}</a></div>` : ""}${p.nid ? `<div class="kv"><span>کد ملی</span><b>${faDigits(p.nid)}</b></div>` : ""}${p.address ? `<div class="kv"><span>نشانی</span><b>${esc(p.address)}</b></div>` : ""}${p.note ? `<div class="kv"><span>یادداشت</span><b>${esc(p.note)}</b></div>` : ""}
+    ${p.phone ? `<div class="kv"><span>تلفن</span><a href="tel:${esc(digits(p.phone))}">${esc(faDigits(p.phone))}</a></div>` : ""}${p.nid ? `<div class="kv"><span>کد ملی</span><b>${fad(p.nid)}</b></div>` : ""}${p.address ? `<div class="kv"><span>نشانی</span><b>${esc(p.address)}</b></div>` : ""}${p.note ? `<div class="kv"><span>یادداشت</span><b>${esc(p.note)}</b></div>` : ""}
     ${p.idPhoto ? `<figure class="ph idcard"><img data-photo="${esc(p.idPhoto)}" alt="تصویر کارت ملی"><figcaption>کارت ملی</figcaption></figure>` : `<p class="note">تصویر کارت ملی ندارد.</p>`}</section>
     <div class="quick"><a class="btn pri" href="#/inv/new?party=${id}">+ فاکتور</a><a class="btn" href="#/party/${id}/edit">ویرایش</a><a class="btn" href="#/print/party/${id}">چاپ صورت‌حساب</a>${isOwner() ? `<a class="btn ghost" href="#/hist/parties/${id}">تاریخچه</a>` : ""}</div>
     ${ledgerHTML(p, 0)}${partyInvsHTML(id)}`, { back: 1 });
@@ -1007,7 +1046,7 @@ function productsView() {
       ${Object.keys(H.fx).filter(k => H.fx[k]).length ? `<div class="fxrow">${Object.entries(H.fx).filter(([, v]) => v).map(([k, v]) => `<span class="chip">${fxFmt(k, v)} ${fxName(k)}</span>`).join("")}</div>` : ""}</section>
     ${low.length ? `<section class="card warnc"><h2>موجودی کم: ${fa(low.length)} کالا باید سفارش داده شود</h2><div class="fxrow">${low.map(p => `<a class="chip" href="#/product/${p.id}">${esc(faDigits(p.code))} ${esc(p.name)}: ${fa(SK[p.id].qty)} عدد</a>`).join("")}</div></section>` : ""}
     <div class="filters one"><input id="prq" type="search" placeholder="کد یا نام" value="${esc(q)}">${isOwner() ? `<a class="btn" href="#/product/new/edit">+ کالا</a><a class="btn ghost" href="#/cats">دسته‌ها</a>` : ""}</div>
-    <div class="chips-row">${[["all", "همه"], ...(low.length ? [["low", "کم‌موجود"]] : []), ...cats().map(x => [x.k, x.name])].map(([k, t]) => `<button class="chip${c === k ? " on" : ""}" data-act="pcat" data-k="${k}">${t}</button>`).join("")}</div>
+    <div class="chips-row">${[["all", "همه"], ...(low.length ? [["low", "کم‌موجود"]] : []), ...cats().map(x => [x.k, x.name])].map(([k, t]) => `<button class="chip${c === k ? " on" : ""}" data-act="pcat" data-k="${esc(k)}">${esc(t)}</button>`).join("")}</div>
     ${F.length ? `<div class="grid-cards">${F.map(p => `<a class="pcard${SK[p.id].low ? " low" : ""}" href="#/product/${p.id}">${p.photo ? `<figure class="ph"><img data-photo="${esc(p.photo)}" alt=""></figure>` : `<figure class="ph none"><span>${esc(catName(p.cat))}</span></figure>`}<b>${esc(p.name)}</b>
       <span>${esc(faDigits(p.code || ""))} · ${esc(catName(p.cat))}</span><span class="${SK[p.id].qty <= 0 ? "dr" : ""}">${fa(SK[p.id].qty)} عدد · ${gr(SK[p.id].weight)} گرم</span></a>`).join("")}</div>` : `<p class="empty">کالایی نیست.</p>`}`);
   const e = $("#prq"); e.oninput = () => { S.prq = e.value; const cc = e.selectionStart; productsView(); const n = $("#prq"); n.focus(); n.setSelectionRange(cc, cc); };
@@ -1025,7 +1064,7 @@ function productView(id) {
     ${+p.minQty ? `<div class="kv"><span>حد سفارش</span><b>${fa(p.minQty)} عدد</b></div>` : ""}</section>
     <div class="quick prq"><a class="btn pri" href="${invFor(((p.variants || []).find(v => (X.v[v.id] || 0) > 0) || (p.variants || [])[0] || {}).id)}">فاکتور بزن</a>${isOwner() ? `<a class="btn" href="#/product/${p.id}/edit">ویرایش</a>` : ""}</div>
     <section class="card"><h2>مدل‌ها</h2><div class="list models">${(p.variants || []).map(v => `<div class="row"><span class="t">${v.size ? "سایز " + esc(faDigits(v.size)) : "بدون سایز"}</span><span class="s">${gr(v.weight)} گرم هر عدد · <b class="${(X.v[v.id] || 0) <= 0 ? "dr" : ""}">${fa(X.v[v.id] || 0)} عدد</b></span><span class="btns"><a class="btn sm" href="${invFor(v.id)}">فاکتور بزن</a></span></div>`).join("")}</div></section>
-    <section class="card"><h2>گردش کالا</h2>${X.moves.length ? `<div class="list">${X.moves.map(m => `<a class="row" href="#/inv/${m.inv}"><span class="t">${m.ret ? "مرجوعی · " : ""}${m.dir === "in" ? "ورود" : "فروش"} · فاکتور ${faDigits(m.no)}</span><span class="s">${dstr(m.day)} · ${esc(partyName(m.partyId))}${m.size ? " · سایز " + esc(faDigits(m.size)) : ""}${m.dir === "in" && isOwner() && m.wage ? " · اجرت " + fa(m.wage, 2) + "٪" : ""}</span><span class="v"><span class="${m.dir === "in" ? "cr" : "dr"}">${m.dir === "in" ? "+" : "−"}${fa(m.qty)} عدد</span><small>${gr(m.weight)} گرم</small></span></a>`).join("")}</div>` : `<p class="empty">هنوز ورود و خروجی ندارد.</p>`}</section>`, { back: 1 });
+    <section class="card"><h2>گردش کالا</h2>${X.moves.length ? `<div class="list">${X.moves.map(m => `<a class="row" href="#/inv/${m.inv}"><span class="t">${m.ret ? "مرجوعی · " : ""}${m.dir === "in" ? "ورود" : "فروش"} · فاکتور ${fad(m.no)}</span><span class="s">${dstr(m.day)} · ${esc(partyName(m.partyId))}${m.size ? " · سایز " + esc(faDigits(m.size)) : ""}${m.dir === "in" && isOwner() && m.wage ? " · اجرت " + fa(m.wage, 2) + "٪" : ""}</span><span class="v"><span class="${m.dir === "in" ? "cr" : "dr"}">${m.dir === "in" ? "+" : "−"}${fa(m.qty)} عدد</span><small>${gr(m.weight)} گرم</small></span></a>`).join("")}</div>` : `<p class="empty">هنوز ورود و خروجی ندارد.</p>`}</section>`, { back: 1 });
 }
 function productForm(id) {
   const old = id !== "new" ? DB.get("products", id) : null, p = old || { karat: 18, wage: shop().wage || "", variants: [] };
@@ -1101,7 +1140,7 @@ function paysvcView() {
     ${X.outR ? `<div class="kv"><span>برگشتی به مشتری با این پی</span><b class="dr">${money(X.outR)}</b></div>` : ""}
     <div class="actions"><button class="btn sm pri" data-act="psset" data-id="${esc(X.id)}"${banks.length ? "" : " disabled"}>ثبت تسویه</button><button class="btn sm ghost" data-act="psopen" data-id="${esc(X.id)}">${open === X.id ? "بستن ریز" : "ریز پرداخت‌ها"}</button>
       ${X.builtin ? "" : `<button class="btn sm ghost" data-act="psren" data-id="${esc(X.id)}">تغییر نام</button><button class="btn sm ghost" data-act="psdel" data-id="${esc(X.id)}">حذف</button>`}</div>
-    ${open === X.id ? `${X.rows.length ? `<h3>پرداخت‌ها</h3>${X.rows.map(r => `<a class="row" href="#/inv/${esc(r.inv)}"><span class="t">فاکتور ${faDigits(String(r.no ?? ""))} · ${esc(partyName(r.partyId))}<small class="sub">${dstr(r.day)}${r.track ? " · پیگیری " + esc(faDigits(r.track)) : ""}${r.dir === "out" ? " · برگشت به مشتری" : ""}</small></span><span class="v"><b class="${r.dir === "out" ? "dr" : ""}">${r.dir === "out" ? "−" : ""}${fa(r.amount)} <small>ریال</small></b><small class="sub">${gr(r.g)} گرم</small></span></a>`).join("")}` : `<p class="empty">هنوز پرداختی با ${esc(X.name)} نیست.</p>`}
+    ${open === X.id ? `${X.rows.length ? `<h3>پرداخت‌ها</h3>${X.rows.map(r => `<a class="row" href="#/inv/${esc(r.inv)}"><span class="t">فاکتور ${fad(String(r.no ?? ""))} · ${esc(partyName(r.partyId))}<small class="sub">${dstr(r.day)}${r.track ? " · پیگیری " + esc(faDigits(r.track)) : ""}${r.dir === "out" ? " · برگشت به مشتری" : ""}</small></span><span class="v"><b class="${r.dir === "out" ? "dr" : ""}">${r.dir === "out" ? "−" : ""}${fa(r.amount)} <small>ریال</small></b><small class="sub">${gr(r.g)} گرم</small></span></a>`).join("")}` : `<p class="empty">هنوز پرداختی با ${esc(X.name)} نیست.</p>`}
       ${X.settles.length ? `<h3>تسویه‌ها</h3>${X.settles.map(x => `<div class="kv"><span>${dstr(x.day)} · به ${esc(O[x.acct] || (accts().find(a => a.id === x.acct) || { name: "—" }).name)}${x.note ? `<small class="sub">${esc(x.note)}</small>` : ""}</span><b>${money(x.amount)} <button class="btn sm ghost" data-act="pssetdel" data-id="${esc(x.id)}">حذف</button></b></div>`).join("")}` : ""}` : ""}</section>`;
   shell("پی‌ها", `<section class="card hero"><small>طلب ما از همه‌ی پی‌ها</small><b>${moneyC(L.owedR)}</b><span>برابر ${gr(L.owedG)} گرم طلای ۱۸ عیار · این پول هنوز در صندوق و ورودی روز و ماه نیست</span></section>
     ${L.list.filter(X => X.n || X.settled).map(card).join("") || `<section class="card"><p class="empty">هنوز در هیچ فاکتوری با پی پرداخت نشده. در فاکتور، روش پرداخت را «اسنپ‌پی»، «تارا» یا پی دیگر انتخاب کنید.</p></section>`}
@@ -1155,7 +1194,7 @@ function moneyHTML(R) {
   const all = report(st(), 0, day()), till = all.inR - all.outR - all.expR, net = R.inR - R.outR - R.expR;
   const kv = (t, v, c) => `<div class="kv"><span>${t}</span><b${c ? ` class="${c}"` : ""}>${money(v)}</b></div>`;
   const svc = Object.entries(R.bySvc || {}).filter(([, x]) => x.in || x.out).map(([m, x]) => `<div class="kv"><span>${esc(PAY[m] || m)}</span><b>${x.in ? "دریافت " + fa(x.in) : ""}${x.in && x.out ? " · " : ""}${x.out ? "برگشت " + fa(x.out) : ""}<small class="sub">${gr(x.g)} گرم</small></b></div>`).join("");
-  const by = Object.entries(R.byMethod).filter(([, x]) => x.in || x.out).map(([m, x]) => `<div class="kv"><span>${PAY[m] || m}</span><b>${x.in ? "ورود " + fa(x.in) : ""}${x.in && x.out ? " · " : ""}${x.out ? "خروج " + fa(x.out) : ""}</b></div>`).join("");
+  const by = Object.entries(R.byMethod).filter(([, x]) => x.in || x.out).map(([m, x]) => `<div class="kv"><span>${esc(PAY[m] || m)}</span><b>${x.in ? "ورود " + fa(x.in) : ""}${x.in && x.out ? " · " : ""}${x.out ? "خروج " + fa(x.out) : ""}</b></div>`).join("");
   return `<section class="card"><h2>گزارش مالی</h2>
     ${kv("فروش ریالی", R.saleR)}${R.meltSellR ? kv("فروش آبشده", R.meltSellR) : ""}${kv("خرید ریالی از مشتری", R.buyR)}${R.meltBuyR ? kv("خرید آبشده", R.meltBuyR) : ""}
     <h3>پول</h3>${kv("پول وارد شده", R.inR, "cr")}${kv("پول خارج شده", R.outR, R.outR ? "dr" : "")}${R.expR ? kv("هزینه‌های مغازه (خروج)", R.expR, "dr") : ""}
@@ -1269,7 +1308,7 @@ async function meltView() {
     <section class="card"><h2>قیمت</h2><div class="kv"><span>هر گرم ۱۸ عیار (قیمت فاکتورها)</span><b>${tp ? money(tp) : "تعیین نشده"}</b></div><div class="kv"><span>هر مثقال با همین قیمت</span><b>${tp ? money(r0(tp * MITHQAL)) : "—"}</b></div>
       ${mq ? `<div class="kv"><span>مثقال در بازار</span><b>${money(mq)}</b></div>` : ""}</section>
     <section class="card"><h2>امروز</h2><div class="kv"><span>خرید</span><b>${gr(R.meltBuyG)} گرم · ${money(R.meltBuyR)}</b></div><div class="kv"><span>فروش</span><b>${gr(R.meltSellG)} گرم · ${money(R.meltSellR)}</b></div></section>
-    <section class="card"><h2>آخرین ردیف‌های آبشده</h2>${rows.length ? `<div class="list">${rows.map(({ i, l }) => `<a class="row" href="#/inv/${i.id}"><span class="t">${esc(partyName(i.partyId))}<em class="tag">${faDigits(i.no || "")}</em></span>
+    <section class="card"><h2>آخرین ردیف‌های آبشده</h2>${rows.length ? `<div class="list">${rows.map(({ i, l }) => `<a class="row" href="#/inv/${i.id}"><span class="t">${esc(partyName(i.partyId))}<em class="tag">${fad(i.no || "")}</em></span>
       <span class="s">${dstr(i.day)} · ${kind(l)} · ${l.t ? gr(l.w750) + " گرم ۷۵۰" : `${gr(l.weight)} گرم عیار ${fa(l.type === "sh" ? 750 : l.purity || 750)}`}${l.labName ? " · " + esc(l.labName) : ""}</span><span class="v"><small>${gr(l.w750)} گرم ۷۵۰${l.mode === "r" ? " · " + fa(l.amount) + " ریال" : ""}</small></span></a>`).join("")}</div>` : `<p class="empty">هنوز آبشده‌ای ثبت نشده.</p>`}</section>
     <p class="note">هر خرید یا فروش آبشده یک فاکتور با طرف‌حساب است؛ مبلغش به حساب ریالی او می‌رود و وزنش به موجودی آبشده‌ی مغازه.</p>`);
   page(MK.m && MK.m.items.mithqal && MK.m.items.mithqal.p);
@@ -1387,9 +1426,9 @@ function usersView() {
     <div class="list">${L.map(u => `<div class="row"><span class="t">${esc(u.name)}<em class="tag">${u.role === "owner" ? "مدیر" : "فروشنده"}</em>${u.off ? `<em class="tag off">غیرفعال</em>` : ""}${u.id === me().id ? `<em class="tag">شما</em>` : ""}</span>
       <span class="btns"><button class="btn sm" data-act="upin" data-id="${u.id}">نام و رمز</button>${keyList().some(e => e.u === u.id) ? `<small class="sub">✓ از هر دستگاهی</small>` : ""}${u.rq ? `<small class="sub">✓ سؤال فراموشی</small>` : ""}${u.id !== me().id ? `<button class="btn sm ghost" data-act="uoff" data-id="${u.id}">${u.off ? "فعال کن" : "غیرفعال"}</button><button class="btn sm danger" data-act="udel" data-id="${u.id}">حذف</button>` : ""}</span></div>`).join("")}</div></section>
     <div class="quick"><button class="btn${add === "owner" ? " pri" : ""}" data-act="uadd" data-r="owner">+ افزودن مدیر</button><button class="btn${add === "seller" ? " pri" : ""}" data-act="uadd" data-r="seller">+ افزودن فروشنده</button></div>
-    ${add ? `<form id="uf" class="card"><h2>${add === "owner" ? "مدیر جدید" : "فروشنده‌ی جدید"}</h2><div class="grid">${field("نام", "n", "", { req: 1 })}${field("رمز", "p", "", { type: "password", ph: "رمز" })}</div><p class="note">با رمز ۸ حرفی (حرف و عدد) از هر دستگاهی وارد می‌شود؛ رمز ۴ تا ۸ رقمی فقط روی دستگاه‌های مغازه.</p><button class="btn pri wide">افزودن</button></form>` : ""}
-    <section class="card"><h2>دستگاه‌ها</h2>${DB.info().connected ? `<p class="note">برای وصل کردن گوشی یا کامپیوتر تازه، «افزودن دستگاه» را بزنید و کد را با دوربین آن دستگاه اسکن کنید (یا لینک را برایش بفرستید). بعد با اسم و رمز خودش وارد می‌شود.</p>
-      <button class="btn pri wide" data-act="adddev">+ افزودن دستگاه</button><div id="dev"></div>` : `<p class="note">این دستگاه به گیت‌هاب وصل نیست؛ اول از «همگام‌سازی و پشتیبان» وصلش کنید.</p>`}</section>`, { back: 1 });
+    ${add ? `<form id="uf" class="card"><h2>${add === "owner" ? "مدیر جدید" : "فروشنده‌ی جدید"}</h2><div class="grid">${field("نام", "n", "", { req: 1 })}${field("رمز", "p", "", { type: "password", ph: "رمز" })}</div>${OFFLINE ? "" : `<p class="note">با رمز ۸ حرفی (حرف و عدد) از هر دستگاهی وارد می‌شود؛ رمز ۴ تا ۸ رقمی فقط روی دستگاه‌های مغازه.</p>`}<button class="btn pri wide">افزودن</button></form>` : ""}
+    ${OFFLINE ? `<section class="card"><h2>قفل خودکار</h2><p class="note">اگر این مدت کسی به برنامه دست نزند، صفحه قفل می‌شود و با رمز همان کاربر باز می‌شود. کار نیمه‌تمام پاک نمی‌شود.</p><div class="chips-row">${[[5, "۵ دقیقه"], [15, "۱۵ دقیقه"], [30, "۳۰ دقیقه"], [60, "یک ساعت"], [0, "خاموش"]].map(([k, t]) => `<button type="button" class="chip${lockMin() === k ? " on" : ""}" data-act="lockmin" data-k="${k}" aria-pressed="${lockMin() === k}">${t}</button>`).join("")}</div></section>` : `<section class="card"><h2>دستگاه‌ها</h2>${DB.info().connected ? `<p class="note">برای وصل کردن گوشی یا کامپیوتر تازه، «افزودن دستگاه» را بزنید و کد را با دوربین آن دستگاه اسکن کنید (یا لینک را برایش بفرستید). بعد با اسم و رمز خودش وارد می‌شود.</p>
+      <button class="btn pri wide" data-act="adddev">+ افزودن دستگاه</button><div id="dev"></div>` : `<p class="note">این دستگاه به گیت‌هاب وصل نیست؛ اول از «همگام‌سازی و پشتیبان» وصلش کنید.</p>`}</section>`}`, { back: 1 });
   if (S.devOpen && $("#dev")) showDevice(); // stays open when another device's change repaints the page
   const f = $("#uf"); if (!f) return; f.n.focus();
   f.onsubmit = async e => { e.preventDefault(); const n = f.n.value.trim(), p = pw(f.p.value);
@@ -1417,17 +1456,34 @@ async function bkWrite(dir) { const fh = await dir.getFileHandle(bkName(), { cre
 let bkBusy = false;
 /* in the Windows program (2026-12-25) the program writes the files: to the picked folder, and always to its own folder on the
    PC (last 14). «آخرین پشتیبان» counts only the picked folder: a copy on the same PC is lost together with the PC. */
-const nbSend = async cmd => NB(cmd, new Uint8Array(await (await DB.exportAll()).arrayBuffer()), { headers: { name: bkName() } });
-async function nbWrite() { const t = Date.now(), r = await nbSend("bk_write"); if (r.out) lsSet("vellor.bkAt", String(t)); return r; }
+const hhmm = (d = new Date()) => String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+const nbSend = async (cmd, tail = "", to = "") => NB(cmd, new Uint8Array(await (await DB.exportAll()).arrayBuffer()), { headers: { name: bkName().replace(".json", tail + ".json"), ...(to ? { to } : {}) } });
+// a backup to both places; one made at an hour carries it in its name (vellor-1405-10-04-1400.json), so it never replaces an earlier one
+async function nbWrite(tail = "") { const t = Date.now(), r = await nbSend("bk_write", tail); if (r.own) nbOwn = t; if (r.out) { lsSet("vellor.bkAt", String(t)); lsSet("vellor.bkMiss", null); } return r; }
 const chgAt = () => +lsGet("vellor.chg") || 1;
-let nbNext = 0;
-async function nbAuto() { // at most once an hour, only when something changed; the stick's turn waits until it is plugged in
-  if (bkBusy || Date.now() < nbNext || !DB.all("users").length) return; bkBusy = true; nbNext = Date.now() + 60e3;
-  try { const i = await NB("bk_info"), due = t => chgAt() > t && Date.now() - t > 3600e3;
-    if (due(i.own || 0) || (i.there && due(+lsGet("vellor.bkAt") || 0))) { const r = await nbWrite(); if (!r.own || r.out === false) nbNext = Date.now() + 15 * 60e3; }
-  } catch { nbNext = Date.now() + 15 * 60e3; } finally { bkBusy = false; }
+let nbNext = 0, nbOwn = 0, nbDir = null; // nbDir: the picked folder as last seen { dir, there }
+const nbPlan = () => BK.plan(DB.get("settings", "backup")), nbLast = () => +lsGet("vellor.bkAuto") || 0;
+/* the shop's own hours (js/bkplan.js). Looked at every minute. Nothing changed since the last file → no new file, the hour
+   counts as done. The stick is not plugged in → a copy on this PC, a warning, and another try every minute until it is back.
+   Apart from that a quiet copy stays on this PC, at most once an hour, whatever the hours are. */
+async function nbAuto() {
+  if (bkBusy || Date.now() < nbNext || !DB.all("users").length) return; const now = Date.now(); bkBusy = true; nbNext = now + 55e3;
+  try {
+    const isDue = BK.due(nbPlan(), nbLast(), now), hourly = chgAt() > nbOwn && now - nbOwn > 3600e3; if (!isDue && !hourly && nbDir) return;
+    const i = nbDir = await NB("bk_info"), missed = lsGet("vellor.bkMiss"); nbOwn = i.own || 0;
+    const ownDue = chgAt() > nbOwn, done = () => { lsSet("vellor.bkAuto", String(now)); lsSet("vellor.bkMiss", null); };
+    if (isDue && !(chgAt() > (i.dir ? +lsGet("vellor.bkAt") || 0 : nbOwn))) done();
+    else if (isDue && i.dir && !i.there) { if (ownDue && !missed) await nbSend("bk_write", "-" + hhmm(), "own"); if (!missed) { lsSet("vellor.bkMiss", String(now)); toast("وقت پشتیبان است ولی فلش یا هارد وصل نیست؛ وصلش کنید", 1); } }
+    else if (isDue) { const w = await nbWrite("-" + hhmm()); if (i.dir ? w.out : w.own) done(); else { if (!missed) { lsSet("vellor.bkMiss", String(now)); toast("پشتیبان خودکار ذخیره نشد", 1); } nbNext = now + 10 * 60e3; } }
+    else if (ownDue && now - nbOwn > 3600e3) { await nbSend("bk_write", "", "own"); nbOwn = now; }
+    if (missed !== lsGet("vellor.bkMiss") || isDue) { if (location.hash === "#/sync") syncView(); else if (/^(#\/)?$/.test(location.hash) && me() && !lockedUser && !$("dialog")) homeView(); }
+  } catch { nbNext = now + 10 * 60e3; } finally { bkBusy = false; }
 }
-if (NB) setInterval(nbAuto, 5 * 60e3);
+if (NB) setInterval(nbAuto, 60e3);
+/* what a manager should know on the first page: the hour passed without a file on the stick, or no folder was ever chosen */
+function nbWarn() { if (!NB || !isOwner()) return "";
+  const m = +lsGet("vellor.bkMiss") || 0, none = nbDir && !nbDir.dir; if (!m && !none) return "";
+  return `<a class="card warnc bkwarn" href="#/sync"><h2>${m ? "پشتیبان روی فلش یا هارد ذخیره نشد" : "پشتیبان هنوز فقط روی همین کامپیوتر است"}</h2><p class="note">${m ? `وقتش ${bkWhen(m)} بود. فلش یا هارد را وصل کنید؛ خودش ادامه می‌دهد.` : "اگر کامپیوتر خراب شود، نسخه‌ی روی آن هم از بین می‌رود. یک پوشه روی فلش یا هارد انتخاب کنید."}</p></a>`; }
 async function autoBackup() { // quietly, at most every 6 hours, only while the folder is still allowed and the drive is plugged in
   if (NB) return nbAuto();
   if (bkBusy || !window.showDirectoryPicker || Date.now() - (+lsGet("vellor.bkAt") || 0) < 6 * 3600e3 || Date.now() - (+lsGet("vellor.bkTry") || 0) < 15 * 60e3) return;
@@ -1435,20 +1491,38 @@ async function autoBackup() { // quietly, at most every 6 hours, only while the 
   try { const dir = await fsGet("dir"); if (dir && (await dir.queryPermission({ mode: "readwrite" })) === "granted") await bkWrite(dir); } catch { lsSet("vellor.bkErr", "1"); } finally { bkBusy = false; }
 }
 const bkWhen = (t = +lsGet("vellor.bkAt")) => { return t ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(t)) : "هنوز گرفته نشده"; };
-async function restoreFrom(file, after) { try { await DB.importAll(file); toast("اطلاعات پشتیبان بالا آمد"); after && after(); } catch { toast("این فایل پشتیبان ولور نیست", 1); } }
-const RESTORE = `<section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان را از فلش یا هارد انتخاب کنید. اطلاعات آن با اطلاعات این دستگاه یکی می‌شود و چیزی پاک نمی‌شود. اینترنت لازم نیست.</p>
+async function restoreFrom(file, after) {
+  // what is here now is kept first, so a wrong file can be undone
+  if (NB && DB.all("users").length) { try { await nbSend("bk_write", "-before-restore", "own"); } catch { return toast("قبل از بازگردانی، از اطلاعات فعلی نسخه گرفته نشد؛ چیزی عوض نشد", 1); } }
+  try { await DB.importAll(file); } catch (e) { return toast(e && e.status === 0 ? "این فایل پشتیبان ولور نیست" : "این فایل خراب است یا کامل خوانده نشد", 1); }
+  toast("اطلاعات پشتیبان بالا آمد"); after && after(); }
+const RESTORE = `<section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان را از فلش یا هارد انتخاب کنید. هر سندی که در فایل هست به شکل همان فایل برمی‌گردد؛ سندهایی که در فایل نیست دست نمی‌خورد. قبل از آن، از اطلاعات فعلی خودکار یک نسخه گرفته می‌شود.</p>
       <label class="btn wide"><input type="file" accept=".json,application/json" id="imp" hidden>انتخاب فایل پشتیبان</label></section>`;
+const bkSize = n => n > 1048576 ? fa(n / 1048576, 1) + " مگابایت" : fa(Math.max(1, Math.round(n / 1024))) + " کیلوبایت";
+const bkHM = x => faDigits(x);
+function planCard() {
+  const P = nbPlan(), nx = BK.next(P, nbLast(), Date.now()), same = nx && new Date(nx).toDateString() === new Date().toDateString();
+  const H = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")), opt = (L, v) => L.map(x => `<option value="${x}"${x === v ? " selected" : ""}>${faDigits(x)}</option>`).join("");
+  return `<section class="card bkplan"><h2>پشتیبان خودکار</h2><div class="seg">${[["every", "هر چند ساعت"], ["at", "ساعت‌های مشخص"], ["off", "خاموش"]].map(([k, t]) => `<button type="button" data-act="bkmode" data-k="${k}" class="${P.mode === k ? "on" : ""}" aria-pressed="${P.mode === k}">${t}</button>`).join("")}</div>
+    ${P.mode === "every" ? `<div class="chips-row" role="group" aria-label="هر چند ساعت">${BK.EVERY.map(h => `<button type="button" class="chip${P.every === h ? " on" : ""}" data-act="bkevery" data-k="${h}" aria-pressed="${P.every === h}">هر ${fa(h)} ساعت</button>`).join("")}</div>` : ""}
+    ${P.mode === "at" ? `<div class="chips-row">${P.at.map(t => `<button type="button" class="chip on" data-act="bkatdel" data-k="${t}" aria-label="برداشتن ساعت ${bkHM(t)}">${bkHM(t)} <span aria-hidden="true">×</span></button>`).join("")}</div>
+      <div class="bkadd"><label class="f"><span>ساعت</span><select id="bkh">${opt(H, "14")}</select></label><label class="f"><span>دقیقه</span><select id="bkm">${opt(["00", "15", "30", "45"], "00")}</select></label><button type="button" class="btn" data-act="bkatadd">+ افزودن ساعت</button></div>` : ""}
+    <div class="kv"><span>پشتیبان بعدی</span><b>${!nx ? "خاموش است" : nx <= Date.now() ? "همین الان" : (same ? "امروز " : "") + new Intl.DateTimeFormat("fa-IR", same ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" }).format(new Date(nx))}</b></div>
+    <p class="note">${P.mode === "off" ? "فقط موقع بستن برنامه و با دکمه‌ی «پشتیبان الان» گرفته می‌شود." : "تا برنامه باز است سر وقت گرفته می‌شود. اگر آن ساعت برنامه بسته باشد، دفعه‌ی بعد که باز شد همان اول می‌گیرد. اگر چیزی عوض نشده باشد فایل تازه نمی‌سازد."}</p></section>`;
+}
 async function nbCard() {
-  const i = await NB("bk_info").catch(() => ({}));
-  return `<section class="card"><h2>پشتیبان روی فلش یا هارد</h2><p class="note">یک فایل از همه‌ی اطلاعات و عکس‌ها. اگر کامپیوتر عوض شد یا خراب شد، با همین فایل همه‌چیز بدون اینترنت برمی‌گردد.</p>
+  const i = nbDir = await NB("bk_info").catch(() => ({})), miss = +lsGet("vellor.bkMiss") || 0, L = (i.list || []).slice(0, 8);
+  return `${planCard()}<section class="card"><h2>پشتیبان روی فلش یا هارد</h2><p class="note">یک فایل از همه‌ی اطلاعات و عکس‌ها. اگر کامپیوتر عوض شد یا خراب شد، با همین فایل همه‌چیز بدون اینترنت برمی‌گردد.</p>
     <div class="kv"><span>آخرین پشتیبان</span><b>${bkWhen()}</b></div>
     ${i.dir ? `<div class="kv"><span>پوشه‌ی پشتیبان</span><b dir="ltr">${esc(i.dir)}</b></div>
-      <p class="note">${i.there ? "خودکار ذخیره می‌شود؛ هر روز یک فایل جدا. اگر فلش جدا باشد، دفعه‌ی بعد که وصل شد ادامه می‌دهد." : "<b>این پوشه الان پیدا نمی‌شود؛ فلش یا هارد را وصل کنید.</b>"}</p>
+      ${i.there ? "" : `<p class="note"><b>این پوشه الان پیدا نمی‌شود؛ فلش یا هارد را وصل کنید.</b>${miss ? " پشتیبانِ عقب‌افتاده همان موقع گرفته می‌شود." : ""}</p>`}
       <div class="quick"><button class="btn pri" data-act="bknow">پشتیبان الان</button><button class="btn ghost" data-act="bkpick">عوض کردن پوشه</button><button class="btn ghost" data-act="bksave">ذخیره در جای دیگر</button></div>`
       : `<button class="btn pri wide" data-act="bkpick">انتخاب فلش یا هارد برای پشتیبان</button><p class="note">یک بار پوشه‌ای روی فلش یا هارد انتخاب کنید؛ از آن به بعد خودکار پشتیبان می‌گیرد.</p>
         <button class="btn ghost wide" data-act="bksave">فقط یک بار: ذخیره‌ی فایل پشتیبان</button>`}
+    <p class="note keep"><b>فلش را جای امن نگه دارید:</b> فایل پشتیبان رمز ندارد و مشخصات و عکس کارت ملی مشتری‌ها در آن است.</p></section>
+    <section class="card"><h2>فایل‌های اخیر</h2>${L.length ? `<div class="list">${L.map(f => `<div class="row"><span class="t">${bkWhen(f.t)}<em class="tag">${f.at === "out" ? "فلش یا هارد" : "همین کامپیوتر"}</em></span><span class="s" dir="ltr">${esc(f.name)}</span><span class="v">${bkSize(f.size)}</span></div>`).join("")}</div>` : `<p class="empty">هنوز فایلی نیست.</p>`}
     <div class="kv"><span>نسخه‌ی خودکار روی همین کامپیوتر</span><b>${bkWhen(i.own || 0)}</b></div>
-    <p class="note">${fa(14)} نسخه‌ی آخر روی خود کامپیوتر هم می‌ماند، ولی اگر کامپیوتر خراب شود فقط فایل روی فلش یا هارد به کار می‌آید.</p></section>${RESTORE}`;
+    <p class="note">${fa(14)} روز آخر روی خود کامپیوتر هم می‌ماند. از هر روزِ قدیمی‌تر از دو روز، فقط آخرین فایلش نگه داشته می‌شود تا فلش پر نشود.</p></section>${RESTORE}`;
 }
 async function backupCard() {
   if (NB) return nbCard();
@@ -1465,6 +1539,7 @@ async function backupCard() {
     ${RESTORE}`;
 }
 async function saveBackupFile() { // one file, saved where the person picks (Chrome/Edge), or downloaded
+  if (!isOwner()) return false; // the whole shop in one file: managers only
   if (NB) { const t = Date.now(); try { if (!(await nbSend("bk_save_as"))) return false; } catch { toast("آنجا ذخیره نشد؛ جای دیگری انتخاب کنید", 1); return false; }
     lsSet("vellor.bkAt", String(t)); toast("پشتیبان ذخیره شد"); return true; }
   const bl = await DB.exportAll();
@@ -1474,7 +1549,7 @@ async function saveBackupFile() { // one file, saved where the person picks (Chr
 }
 async function quickBackup() { // to the backup folder when there is one, else a file saved by hand
   if (NB) { const i = await NB("bk_info").catch(() => ({}));
-    if (i.there && (await nbWrite().catch(() => ({}))).out) { toast("پشتیبان ذخیره شد"); return true; }
+    if (i.there && (await nbWrite("-" + hhmm()).catch(() => ({}))).out) { toast("پشتیبان ذخیره شد"); return true; }
     if (i.dir) toast("پوشه‌ی پشتیبان پیدا نشد؛ جای دیگری را انتخاب کنید", 1);
     return saveBackupFile(); }
   const dir = window.showDirectoryPicker ? await fsGet("dir") : null; if (!dir) return saveBackupFile();
@@ -1493,7 +1568,7 @@ addEventListener("beforeunload", e => { if (NB || leaving || !winApp() || !me() 
 async function nbQuit() { leaving = true;
   const last = (async () => { await DB.persistNow(); if (DB.all("users").length && chgAt() > ((await NB("bk_info")).own || 0)) await nbWrite(); })().catch(() => {});
   await Promise.race([last, new Promise(r => setTimeout(r, 15000))]); NB("quit"); }
-if (NB) window.vellorClose = () => { NB("close_seen"); if (leaving) return; if (me() && needBk()) exitDlg(); else nbQuit(); };
+if (NB) window.vellorClose = () => { NB("close_seen"); if (leaving) return; if (isOwner() && needBk()) exitDlg(); else nbQuit(); }; // a seller is not offered a file of the whole shop; nbQuit backs up to the usual places
 function exitDlg() {
   if ($("dialog.exitdlg")) return; const d = document.createElement("dialog"); d.className = "sheet-dlg exitdlg";
   d.innerHTML = `<div class="stack"><div class="udh"><span class="uav">!</span><div><h2>قبل از بستن، پشتیبان بگیرید</h2><small class="sub">آخرین پشتیبان: ${bkWhen()}</small></div></div>
@@ -1515,7 +1590,7 @@ function syncView() {
       : `<a class="btn pri wide" href="#/connect">اتصال به گیت‌هاب</a>`}</section>
     <div id="bkc"></div>`, { back: 1 });
   if (isOwner()) backupCard().then(h => { const c = $("#bkc"); if (!c) return; c.innerHTML = h; const imp = $("#imp", c);
-    imp.onchange = () => imp.files[0] && conf("اطلاعات این فایل پشتیبان با اطلاعات این دستگاه یکی شود؟") && restoreFrom(imp.files[0], () => syncView()); });
+    imp.onchange = () => { const fl = imp.files[0]; if (!fl) return; if (confirm("سندهای این فایل جای نسخه‌ی فعلی همان سندها می‌نشیند. ادامه می‌دهید؟")) restoreFrom(fl, () => { if (me()) syncView(); else render(); }); else imp.value = ""; }; });
 }
 
 // ---------- new-document sheet ----------
@@ -1530,9 +1605,12 @@ function newDocSheet() {
 }
 
 // ---------- actions ----------
+// what only a manager may do, checked here too and not only by hiding the button
+const OWN_ACTS = new Set(["logarch", "histback", "delinv", "delparty", "delprod", "catren", "catdel", "psadd", "psren", "psdel", "psset", "pssetdel", "xferdel", "acctadd", "acctedit", "acctdel", "delexp", "mkset", "bksave", "bkown", "bkpick", "bkgrant", "bknow", "bkmode", "bkevery", "bkatadd", "bkatdel", "lockmin", "ukey", "upin", "uoff", "udel", "uadd", "adddev", "devcopy", "devshare", "joinlink"]);
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
   const conf = m => confirm(m);
+  if (OWN_ACTS.has(a) && !isOwner() && !(a === "bkown" && !DB.all("users").length)) return;
   switch (a) {
     case "back": S.inv = null; back(); break;
     case "fit": S.fit = b.dataset.k; fiView(); break;
@@ -1546,6 +1624,8 @@ document.addEventListener("click", async e => {
     case "logarch": { const T = Date.now() - 365 * 864e5, n = DB.logEntries().filter(x => x.at < T).length;
       if (!n) return toast("ورودی قدیمی‌تر از یک سال نیست");
       if (!conf(`${fa(n)} ورودی قدیمی‌تر از یک سال در یک فایل ذخیره و از تاریخچه‌ی اپ برداشته می‌شود. فایل را نگه دارید؛ با «بازگردانی پشتیبان» برمی‌گردد. ادامه؟`)) break;
+      if (NB) { const f = DB.archiveFile(T); let ok = false; try { ok = await NB("bk_save_as", new Uint8Array(await f.arrayBuffer()), { headers: { name: `vellor-log-archive-${J.str(day()).replace(/\//g, "-")}.json` } }); } catch {}
+        if (!ok) { toast("فایل ذخیره نشد؛ چیزی از تاریخچه برداشته نشد", 1); break; } const r = DB.archiveLog(T); toast(`${fa(r.n)} ورودی بایگانی شد`); logView(); break; }
       const r = DB.archiveLog(T); if (r) { const u = URL.createObjectURL(r.file), x = document.createElement("a"); x.href = u; x.download = `vellor-log-archive-${J.str(day()).replace(/\//g, "-")}.json`; x.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast(`${fa(r.n)} ورودی بایگانی شد`); }
       logView(); break; }
     case "histback": { const [c, rid, eid] = [b.dataset.c, b.dataset.r, b.dataset.e], h = DB.history(c, rid).find(x => x.e.id === eid);
@@ -1621,14 +1701,20 @@ document.addEventListener("click", async e => {
     case "mkset": { const g = MK.m && MK.m.items.g18.p; if (!g || !isOwner()) break; DB.save("prices", { id: "p" + day(), day: day(), gram: r0(g), by: me().id }); toast("قیمت امروز ثبت شد"); marketView(); break; }
     case "mkr": MK.range = b.dataset.k; marketItem(location.hash.split("/")[2]); break;
     case "pmode": { const bw = b.dataset.m === "bw"; lsSet("vellor.print", bw ? "bw" : "c"); $$(".paper").forEach(x => x.classList.toggle("bw", bw)); $$(".pmode button").forEach(x => { const on = (x.dataset.m === "bw") === bw; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); break; }
-    case "logout": if (lsGet("vellor.user")) lsSet("vellor.lastUser", lsGet("vellor.user")); lsSet("vellor.user", null); render(); break;
+    case "logout": if (sess.get()) lsSet("vellor.lastUser", sess.get()); sess.set(""); render(); break;
     case "theme": { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; lsSet("vellor.theme", t); break; }
     case "syncnow": await DB.sync(); syncView(); break;
     case "joinlink": { const L = DB.joinLink(); let ok = false; try { await navigator.clipboard.writeText(L); ok = true; } catch {} if (!ok && navigator.share) { try { await navigator.share({ url: L }); ok = true; } catch {} }
       $("#jl").textContent = ok ? "لینک کپی شد. فقط برای دستگاه‌های خود مغازه بفرستید؛ هر کس این لینک را داشته باشد به حساب‌ها دسترسی دارد." : L; break; }
     case "bksave": if (await saveBackupFile()) syncView(); break;
     case "bkown": restoreFrom(new Blob([await NB("bk_own")]), restored); break;
-    case "bkpick": if (NB) { if (!(await NB("bk_pick"))) break; const r = await nbWrite().catch(() => ({}));
+    case "bkmode": DB.save("settings", { ...nbPlan(), id: "backup", mode: b.dataset.k }); nbNext = 0; syncView(); break;
+    case "bkevery": DB.save("settings", { ...nbPlan(), id: "backup", mode: "every", every: +b.dataset.k }); nbNext = 0; syncView(); break;
+    case "bkatadd": { const P = nbPlan(), t = $("#bkh").value + ":" + $("#bkm").value; if (!P.at.includes(t)) DB.save("settings", { ...P, id: "backup", mode: "at", at: [...P.at, t].sort() }); nbNext = 0; syncView(); break; }
+    case "bkatdel": { const P = nbPlan(); if (P.at.length < 2) { toast("دست‌کم یک ساعت باید بماند؛ یا «خاموش» را بزنید", 1); break; } DB.save("settings", { ...P, id: "backup", at: P.at.filter(x => x !== b.dataset.k) }); syncView(); break; }
+    case "lockmin": DB.save("settings", { id: "security", lock: +b.dataset.k }); usersView(); break;
+    case "lock": lockNow(); break;
+    case "bkpick": if (NB) { if (!(await NB("bk_pick"))) break; const r = await nbWrite("-" + hhmm()).catch(() => ({})); if (r.out) lsSet("vellor.bkAuto", String(Date.now()));
         toast(r.out ? "پوشه انتخاب شد و اولین پشتیبان ذخیره شد" : "در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", !r.out); syncView(); break; }
       { let dir; try { dir = await showDirectoryPicker({ id: "vellor-backup", mode: "readwrite" }); } catch { break; }
       await fsPut("dir", dir); try { await bkWrite(dir); toast("پوشه انتخاب شد و اولین پشتیبان ذخیره شد"); } catch { toast("در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", 1); } syncView(); break; }
@@ -1658,7 +1744,7 @@ document.addEventListener("click", async e => {
 // ---------- change log (FI phase A, owner «تایید» 2026-12-09): who changed what and when, read-only, managers only ----------
 const LCOL = { counts: "انبارگردانی", invoices: "فاکتور", parties: "طرف‌حساب", products: "کالا", expenses: "هزینه", prices: "قیمت", users: "کاربر", settings: "تنظیمات", payments: "پرداخت (قدیمی)" };
 const LACT = { n: "ساخته شد", e: "ویرایش شد", d: "حذف شد" };
-const LSET = { shop: "مشخصات و پیش‌فرض‌های مغازه", accounts: "حساب‌های پول", xfers: "انتقال بین حساب‌ها", hold: "مانده‌ی اول آبشده و ارز", print: "تنظیمات چاپ" };
+const LSET = { shop: "مشخصات و پیش‌فرض‌های مغازه", accounts: "حساب‌های پول", backup: "ساعت‌های پشتیبان خودکار", security: "قفل خودکار", paysvc: "پی‌ها", cats: "دسته‌های کالا", xcats: "دسته‌های هزینه", xfers: "انتقال بین حساب‌ها", hold: "مانده‌ی اول آبشده و ارز", print: "تنظیمات چاپ" };
 const LF = { no: "شماره", day: "تاریخ", time: "ساعت", due: "سررسید", partyId: "طرف‌حساب", price: "قیمت هر گرم", tax: "مالیات ٪", kind: "نوع", doc: "نوع سند", seller: "ثبت‌کننده", by: "سازنده", editedBy: "آخرین ویرایش",
   discount: "تخفیف ریالی", discG: "تخفیف گرمی", note: "یادداشت", deliv: "تحویل", items: "ردیف‌های کالا", pays: "ردیف‌های پول", buys: "خرید طلای کهنه", melt: "آبشده", misc: "متفرقه", trade: "خرید و فروش طلا", fx: "ارز و سکه",
   name: "نام", phone: "تلفن", nid: "کد ملی", address: "نشانی", idPhoto: "عکس کارت ملی", openR: "مانده‌ی ریالی اول", openG: "مانده‌ی گرمی اول", openFx: "مانده‌ی ارز اول", vip: "VIP", type: "نوع",
@@ -1668,7 +1754,7 @@ const whoName = id => { const u = id && DB.rawGet("users", id); return u ? (u.na
 const tStr = t => { const d = new Date(t); return `${dstr(J.dayOf(d))} · ${faDigits(String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"))}`; };
 function recTitle(c, id, rec) {
   const raw = DB.rawGet(c, id), r = rec || DB.get(c, id) || (raw && raw.was) || {};
-  if (c === "invoices") return `فاکتور ${faDigits(r.no || "")} · ${esc(partyName(r.partyId))}`;
+  if (c === "invoices") return `فاکتور ${fad(r.no || "")} · ${esc(partyName(r.partyId))}`;
   if (c === "parties" || c === "users") return esc(r.name || "—");
   if (c === "products") return esc(faDigits(`${r.code || ""} ${r.name || ""}`.trim()) || "—");
   if (c === "expenses") return `${esc(r.cat ? xcatName(r.cat) : "هزینه")} · ${fa(r.amount)} ریال`;
@@ -1817,7 +1903,7 @@ function fiParty(id) {
       <div class="kv big"><span>${a.total ? (a.sign > 0 ? "بدهکار" : "بستانکار") : "تسویه"}</span><b class="${side}">${a.total ? uAmt(u, a.total) : "—"}</b></div>
       <p class="note">${ok ? "با مانده‌ی حساب همین طرف برابر است." : `با مانده‌ی حساب (${uAmt(u, Math.abs(want))}) نمی‌خواند؛ لطفاً به برنامه‌نویس خبر دهید.`}</p>
       ${a.settled ? `<div class="kv"><span>تسویه‌ی معمول (${fa(a.settled)} سند)</span><b>${fa(a.avgDays)} روز</b></div>` : ""}
-      ${a.items.length ? `<div class="list">${a.items.map(i => { const t = i.opening ? "مانده‌ی قبلی" : i.inv ? `فاکتور ${faDigits(String(i.no ?? ""))}` : "پرداخت", over = i.due && i.due < T ? T - i.due : 0;
+      ${a.items.length ? `<div class="list">${a.items.map(i => { const t = i.opening ? "مانده‌ی قبلی" : i.inv ? `فاکتور ${fad(String(i.no ?? ""))}` : "پرداخت", over = i.due && i.due < T ? T - i.due : 0;
         const s = i.opening ? "بی‌تاریخ" : `${dstr(i.day)} · ${fa(T - i.day)} روز${i.due ? ` · سررسید ${dstr(i.due)}${over ? ` (${fa(over)} روز گذشته)` : ""}` : ""}`;
         const inner = `<span class="t">${t}</span><span class="v">${uAmt(u, i.left)}${i.left !== i.amt ? ` <small>از ${uAmt(u, i.amt)}</small>` : ""}</span><span class="s">${s}</span>`;
         return i.inv ? `<a class="row" href="#/inv/${i.inv}">${inner}</a>` : `<div class="row">${inner}</div>`; }).join("")}</div>` : ""}</section>`; }).join("");
@@ -1858,7 +1944,7 @@ function metalView(seg) {
 }
 function metalKind(x) {
   const k = S.mk || "m", P = period(k, S.mo || 0), st = mSt(), T = FC.flowSummary(FC.flows(st), P.s, P.e), X = T[x]; if (!X) return go("#/metal");
-  const rows = [...X.rows].reverse().map(r => { const t = r.adj ? "اصلاح انبارگردانی" : r.buy ? `خرید از مشتری · فاکتور ${faDigits(String(r.no ?? ""))}` : `فاکتور ${faDigits(String(r.no ?? ""))}`;
+  const rows = [...X.rows].reverse().map(r => { const t = r.adj ? "اصلاح انبارگردانی" : r.buy ? `خرید از مشتری · فاکتور ${fad(String(r.no ?? ""))}` : `فاکتور ${fad(String(r.no ?? ""))}`;
     const inner = `<span class="t">${t}${x === "pieces" ? `<em class="tag">${esc(FC.kindName(r.k, st.products))}</em>` : ""}</span><span class="v ${r.w >= 0 ? "cr" : "dr"}">${r.w >= 0 ? "+" : "−"}${mAmt(x, Math.abs(r.w))}${r.q ? ` · ${fa(Math.abs(r.q))} عدد` : ""}</span><span class="s">${dstr(r.day)}</span>`;
     return r.inv ? `<a class="row" href="#/inv/${r.inv}">${inner}</a>` : r.count ? `<a class="row" href="#/metal/count/${r.count}">${inner}</a>` : `<div class="row">${inner}</div>`; }).join("");
   shell(FC.kindName(x), `<p class="note">${P.label} · اول دوره ${mAmt(x, X.open)} · پایان ${mAmt(x, X.close)}</p><a class="btn sm ghost" href="#/metal">بازگشت</a>
@@ -1931,13 +2017,13 @@ function fdProfitHTML(st, M, off) {
       <span class="v">${sgR(x.profitR)}<small>خالص ${sgR(x.netR)}</small></span></button>`).join("")}</div></section>`;
   const L = w === "s" ? P.suppliers : P.customers, ok = w === "s" ? P.check.sup : P.check.cust;
   const drill = x => w === "s"
-    ? x.lines.map(l => fdInv(`#/inv/${l.inv}`, `فاکتور ${faDigits(String(l.no ?? ""))}${l.back ? ' <em class="tag ret">مرجوعی</em>' : ""}`, `${dstr(l.day)}${l.productId ? " · " + esc((DB.get("products", l.productId) || { name: "کالای حذف‌شده" }).name) : ""}`, fdMoney(l.marginR, l.marginG))).join("")
-    : x.inv.map(i => fdInv(`#/inv/${i.id}`, `فاکتور ${faDigits(String(i.no ?? ""))}`, dstr(i.day), fdMoney(i.marginR, i.marginG))).join("");
+    ? x.lines.map(l => fdInv(`#/inv/${l.inv}`, `فاکتور ${fad(String(l.no ?? ""))}${l.back ? ' <em class="tag ret">مرجوعی</em>' : ""}`, `${dstr(l.day)}${l.productId ? " · " + esc((DB.get("products", l.productId) || { name: "کالای حذف‌شده" }).name) : ""}`, fdMoney(l.marginR, l.marginG))).join("")
+    : x.inv.map(i => fdInv(`#/inv/${i.id}`, `فاکتور ${fad(String(i.no ?? ""))}`, dstr(i.day), fdMoney(i.marginR, i.marginG))).join("");
   const rows = L.map(x => `<details class="fd-drill"><summary class="row"><span class="t">${esc(fdName(x.id))}</span>
       <span class="v"><span class="bal ${fdCls(x.total)}">${sgR(x.total)}</span>${x.marginG ? `<small>${[x.marginR ? sgR(x.marginR) + " ریال" : "", sgG(x.marginG) + " گرم"].filter(Boolean).join(" + ")}</small>` : ""}</span>
       <span class="s">${w === "s" ? `${fa(x.n)} ردیف · ${fa(x.qty)} عدد` : `${fa(x.n)} فاکتور`}${x.noCost ? ` · ${fa(x.noCost)} بی‌اجرت خرید` : ""}</span></summary><div class="list mini">${drill(x)}</div></details>`).join("");
   const discRow = w === "s" && P.disc.inv.length ? `<details class="fd-drill"><summary class="row"><span class="t">تخفیف‌های فاکتور</span><span class="v"><span class="bal dr">${sgR(r0(P.disc.r + P.disc.g * P.avg))}</span><small>${fdMoney(P.disc.r, P.disc.g)}</small></span>
-      <span class="s">به تأمین‌کننده نسبت داده نمی‌شود</span></summary><div class="list mini">${P.disc.inv.map(i => fdInv(`#/inv/${i.id}`, `فاکتور ${faDigits(String(i.no ?? ""))}`, dstr(i.day), fdMoney(i.r, i.g))).join("")}</div></details>` : "";
+      <span class="s">به تأمین‌کننده نسبت داده نمی‌شود</span></summary><div class="list mini">${P.disc.inv.map(i => fdInv(`#/inv/${i.id}`, `فاکتور ${fad(String(i.no ?? ""))}`, dstr(i.day), fdMoney(i.r, i.g))).join("")}</div></details>` : "";
   const by = `<section class="card"><h2>سود به تفکیک</h2><div class="seg wide">${[["c", "مشتری"], ["s", "تأمین‌کننده"]].map(([k, x]) => `<button data-act="fdw" data-k="${k}" class="${w === k ? "on" : ""}">${x}</button>`).join("")}</div>
     <p class="note">${w === "s" ? "سود هر قطعه‌ی فروخته به کسی می‌رسد که آخرین بار پیش از فروش همان کالا را تحویل داده است." : "سود فاکتورهای هر طرف حساب، بعد از تخفیف همان فاکتور. روی هر ردیف بزنید تا فاکتورها باز شود."}</p>
     ${L.length || discRow ? `<div class="list fd-list">${rows}${discRow}</div>` : `<p class="empty">این ماه فروشی ثبت نشده.</p>`}
@@ -1946,7 +2032,7 @@ function fdProfitHTML(st, M, off) {
 }
 function fdCashHTML(st, M) {
   const C = FD.cash(st, accts(), tillXf(), M.s, M.e), T = C.T, op = T.in - T.out, nm = id => esc((accts().find(a => a.id === id) || { name: "—" }).name);
-  const src = x => x.k === "inv" ? fdInv(`#/inv/${x.id}`, `فاکتور ${faDigits(String(x.no ?? ""))}`, `${dstr(x.day)} · ${esc(partyName(x.partyId))}`, `<span class="bal ${fdCls(x.v)}">${sgR(x.v)}</span>`)
+  const src = x => x.k === "inv" ? fdInv(`#/inv/${x.id}`, `فاکتور ${fad(String(x.no ?? ""))}`, `${dstr(x.day)} · ${esc(partyName(x.partyId))}`, `<span class="bal ${fdCls(x.v)}">${sgR(x.v)}</span>`)
     : x.k === "exp" ? fdInv(`#/expense/${x.id}`, `هزینه${x.cat ? " · " + esc(xcatName(x.cat)) : ""}`, `${dstr(x.day)}${x.note ? " · " + esc(x.note) : ""}`, `<span class="bal dr">${sgR(x.v)}</span>`)
     : x.from == null ? fdInv("#/paysvc", `تسویه‌ی پی <em class="tag">ورود</em>`, `${dstr(x.day)} · به ${nm(x.to)}`, `<span class="bal cr">${sgR(x.v)}</span>`)
     : fdInv("#/till", `جابه‌جایی <em class="tag">داخلی</em>`, `${dstr(x.day)} · ${nm(x.from)} ← ${nm(x.to)}`, `<span class="bal muted">${sgR(x.v)}</span>`);
@@ -1999,10 +2085,11 @@ function helpView(open) {
 }
 
 export function render() {
+  if (lockedUser) return; // the page under the lock stays as it is
   const h = location.hash || "#/";
-  if (h.startsWith("#join=")) { const k = decodeURIComponent(h.slice(6)); history.replaceState(null, "", location.pathname); main().innerHTML = `<div class="gate"><p class="note">در حال اتصال…</p></div>`;
+  if (h.startsWith("#join=") && !OFFLINE) { const k = decodeURIComponent(h.slice(6)); history.replaceState(null, "", location.pathname); main().innerHTML = `<div class="gate"><p class="note">در حال اتصال…</p></div>`;
     DB.connect(k).then(() => render(), () => connectView("این لینک اتصال معتبر نیست یا اینترنت وصل نیست.")); return; }
-  if (h === "#/connect") return connectView();
+  if (h === "#/connect" && !(OFFLINE && DB.all("users").length)) return connectView(); // else anyone could load a file with a password of their own
   if (!DB.info().connected && !lsGet("vellor.local") && !DB.count()) return connectView();
   if (!DB.all("users").length) return DB.info().status === "sync" ? (main().innerHTML = `<div class="gate"><p class="note">در حال دریافت اطلاعات…</p></div>`) : ownerSetup();
   if (!me()) return loginView();
