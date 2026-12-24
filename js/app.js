@@ -765,7 +765,7 @@ function saveInvoice(old) {
   const I = S.inv, C = calcForm();
   if (!I.partyId) return toast("طرف‌حساب را انتخاب کنید", 1);
   if (!I.seller) { S.secShut.meta = 0; paintSec("meta"); return toast("ثبت‌کننده را انتخاب کنید (مشخصات سند)", 1); }
-  const rows = C.items.length + C.buys.length + C.melt.length + C.trade.length + C.misc.length + C.fx.length + C.pays.length + C.pcts.length + (C.discG > 0 ? 1 : 0);
+  const rows = C.items.length + C.buys.length + C.melt.length + C.trade.length + C.misc.length + C.fx.length + C.pays.length + C.pcts.length + (C.disc > 0 || C.accR ? 1 : 0); // a discount or a P&L row alone is a document too
   if (I.trade.some(l => (l.u ? +l.n > 0 : +l.weight > 0 || +l.amt > 0) && !(+l.price > 0) && (l.u || !(I.price > 0)))) return toast("قیمت خرید و فروش طلا را بنویسید", 1);
   if (!rows) return toast("دست‌کم یک ردیف بنویسید", 1);
   if (I.no && DB.all("invoices").some(i => i.no === I.no && jy(i.day) === jy(I.day) && (!old || i.id !== old.id))) return toast(`فاکتور شماره‌ی ${faDigits(I.no)} قبلاً ثبت شده`, 1);
