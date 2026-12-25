@@ -1,8 +1,8 @@
 // FI phases B–E, tab ۲'s own checks (independent of tab ۱'s tests): real invoices go through invCalc, and every expected
 // number below was worked out by hand in the comment next to it.
 // node tests/fi-be.test.mjs
-import * as FI from "../js/fi.js?v=1";
-import * as C from "../js/calc.js?v=27";
+import * as FI from "../js/fi.js?v=2";
+import * as C from "../js/calc.js?v=28";
 import * as J from "../js/jalali.js";
 
 let fails = 0;

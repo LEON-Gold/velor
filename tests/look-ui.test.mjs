@@ -1,7 +1,7 @@
 // The look of 1.1.0 («سینی مخمل»): node tests/look-ui.test.mjs   (Chrome; ports 8931 / 9531)
 // Every page at 390, 1024 and 1366 pixels, light and dark, without sideways scrolling; the home page's parts; the menu's
 // groups; and that nothing of the screen's look reaches a printed sheet. Everything here is invented.
-import { open, check, T, set, sleep } from "./harness.mjs";
+import { open, check, T, set, sleep, version } from "./harness.mjs";
 const X = await open({ port: 8931 }), { win, errors, blocked, outside, end } = X, LOGGED = "!!document.querySelector('.side')";
 const PAGES = ["#/", "#/invoices", "#/inv/new", "#/parties", "#/party/p1", "#/products", "#/melt", "#/prices", "#/market", "#/till", "#/expenses", "#/paysvc", "#/report", "#/fi", "#/fi/home", "#/fi/profit", "#/fi/audit", "#/metal", "#/log", "#/users", "#/settings", "#/sync", "#/cats", "#/help", "#/more"];
 try {
@@ -31,7 +31,7 @@ try {
   // the sheet of paper keeps its own look: no velvet font, colour or size inside it, on the screen or in print
   await A.go("#/print/inv/i0", 600); const P = `return [...document.querySelectorAll('.paper,.paper *')].map(e=>{const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.color,c.backgroundColor,c.padding,c.lineHeight].join('|')}).join('\\n')`;
   const on = await A(P); await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=true;" + T(120)); const off = await A(P); check("a printed invoice is the same with and without the new look", on.length > 500 && on === off, on.split("\n").map((x, i) => x === off.split("\n")[i] ? "" : x + " ≠ " + off.split("\n")[i]).filter(Boolean).slice(0, 2).join(" / "));
-  await A.size(1366, 677); await A.go("#/help"); check("the help page says the version", /نسخه‌ی ۱٫۱٫۰/.test(await A("return document.querySelector('.ver').textContent")));
+  await A.size(1366, 677); await A.go("#/help"); check("the help page says the version", (await A("return document.querySelector('.ver').textContent")).includes("نسخه‌ی " + version.replace(/\./g, "٫").replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d])));
   check("the look is for the screen only", await A("return document.querySelector('link[href*=\"velvet.css\"]').media") === "screen");
   await A("document.querySelector('link[href*=\"velvet.css\"]').disabled=false;");
   await A("document.querySelector('[data-act=logout]').click();"); await A.ready("!!document.getElementById('lg')"); const [c, m] = await A("const g=document.querySelector('.gate'),t=g.querySelector('#lg').getBoundingClientRect().top,b=g.lastElementChild.getBoundingClientRect().bottom;return [(t+b)/2,innerHeight/2]"); check("sign-in stands in the middle of the page", Math.abs(c - m) < 4, `${c} ${m}`);

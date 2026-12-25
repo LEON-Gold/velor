@@ -17,8 +17,10 @@ export const text = "return document.getElementById('main').innerText;";
 export const login = (u, p) => set("#lg [name=u]", u) + set("#lg [name=p]", p) + "document.getElementById('lg').requestSubmit();" + T(900);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json" };
 
+/** the program's version, from the one place that holds it */
+export const version = JSON.parse(fs.readFileSync(path.join(root, "desktop/src-tauri/tauri.conf.json"), "utf8")).version;
 /* what the program keeps on the PC lives in this process, so closing the window and opening it again behaves like Windows */
-const NATIVE = `window.vellorDesktop = "1.1.0"; window.__calls = [];
+const NATIVE = `window.vellorDesktop = "${version}"; window.__calls = [];
 window.__TAURI__ = { core: { invoke: async (c, body, o) => { window.__calls.push(c); const raw = body instanceof Uint8Array;
   const r = await fetch('/__native/' + c, { method: 'POST', headers: o && o.headers ? { 'x-name': o.headers.name || '', 'x-to': o.headers.to || '' } : {}, body: raw ? body : JSON.stringify(body || {}) });
   if (!r.ok) throw await r.text(); return c === 'bk_own' ? r.arrayBuffer() : r.json(); } } };`;

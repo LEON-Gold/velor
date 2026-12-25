@@ -5,7 +5,14 @@ import * as J from "./jalali.js";
 
 const FA = "۰۱۲۳۴۵۶۷۸۹", AR = "٠١٢٣٤٥٦٧٨٩";
 export const latin = s => String(s ?? "").replace(/[۰-۹]/g, c => FA.indexOf(c)).replace(/[٠-٩]/g, c => AR.indexOf(c));
-export const num = v => { const n = +latin(v).replace(/[٬,\s]/g, "").replace(/[٫/]/g, "."); return Number.isFinite(n) ? n : 0; };
+/** a rial amount: a comma groups the thousands («249,330,000») */
+export const num = v => { const n = +latin(v).replace(/[٬،,\s]/g, "").replace(/[٫/]/g, "."); return Number.isFinite(n) ? n : 0; };
+/** every other typed number (weight, karat, percent, count, currency). Owner, 1405-10-04: «. , / اینا همه یعنی ممیز»; so are ٫ and ،.
+ *  Only ٬ (the app's own mark) and a full «1,000,000» or «1,250.5» still group the thousands. */
+export const dec = v => { const s = latin(v).replace(/[٬\s]/g, ""), p = s.split(/[.,/٫،]+/), m = s.match(/[.,/٫،]+/g) || []; let t = p.join(".");
+  if (p.length > 2) { const end = p.at(-1), whole = m.every(x => x === m[0]) && end.length === 3;
+    t = /^-?\d{1,3}$/.test(p[0]) && p.slice(1, -1).every(x => /^\d{3}$/.test(x)) ? p.slice(0, -1).join("") + (whole ? "" : ".") + end : "?"; }
+  const n = +t; return Number.isFinite(n) ? n : 0; };
 export const digits = s => latin(s).replace(/\D/g, "");
 export const faDigits = s => String(s ?? "").replace(/\d/g, d => FA[d]);
 export const fa = (n, dec = 0) => (+n || 0).toLocaleString("fa-IR", { minimumFractionDigits: 0, maximumFractionDigits: dec });

@@ -1,8 +1,8 @@
 // FI Phase C, gold & stock flow and stock-take (logic only): the flow ends where holdings()/stock() end, periods add up,
 // adjustments exist only on lines the owner marked, and counted differences are worked out the calc.js way.
 // node tests/fi-c.test.mjs
-import * as FC from "../js/fi-c.js?v=1";
-import * as C from "../js/calc.js?v=27";
+import * as FC from "../js/fi-c.js?v=2";
+import * as C from "../js/calc.js?v=28";
 
 let fails = 0;
 const check = (n, ok, x = "") => { console.log((ok ? "ok   " : "FAIL ") + n + (x && !ok ? "  " + x : "")); if (!ok) fails++; };

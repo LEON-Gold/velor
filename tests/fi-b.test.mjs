@@ -1,8 +1,8 @@
 // FI Phase B, party aging (logic only, no browser): FIFO matching, buckets by document day and by due date, settlement
 // time, and the rule that every aging total equals balance() to the rial / milligram.
 // node tests/fi-b.test.mjs
-import * as FI from "../js/fi.js?v=1";
-import * as C from "../js/calc.js?v=27";
+import * as FI from "../js/fi.js?v=2";
+import * as C from "../js/calc.js?v=28";
 
 let fails = 0;
 const check = (n, ok, x = "") => { console.log((ok ? "ok   " : "FAIL ") + n + (x ? "  " + x : "")); if (!ok) fails++; };

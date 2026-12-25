@@ -1,6 +1,6 @@
 // FI phase D «سود و نقدینگی» in a real browser: the owner sees «تحلیل مالی» at 390 and 1366 in light and dark, numbers match
 // the party's balance, every open document links to its invoice; a seller is sent home. A stand-in plays GitHub.
-// node tests/fi-ui.test.mjs   (Chrome; its own ports 8831 / 8832 / 9381)
+// node tests/fi-ui.test.mjs   (Chrome; its own ports 8841 / 8842 / 9391)
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -33,15 +33,15 @@ const gh = http.createServer(async (q, r) => {
   if (f && j.sha !== f.sha) { r.writeHead(f && !j.sha ? 422 : 409, H); return r.end("{}"); }
   const s = "s" + (++n); files.set(m[1], { sha: s, b64: j.content });
   r.writeHead(200, { ...H, "Content-Type": "application/json" }); r.end(JSON.stringify({ content: { sha: s } }));
-}).listen(8831);
+}).listen(8841);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const site = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, "http://x").pathname); const f = path.join(root, p === "/" ? "index.html" : p);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory() || p.includes("/tests/")) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(fs.readFileSync(f)); }).listen(8832);
+  r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(fs.readFileSync(f)); }).listen(8842);
 
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), "vellor-psc-"));
-const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", `--user-data-dir=${prof}`, "--remote-debugging-port=9381", "about:blank"], { stdio: "ignore" });
-let ver; for (let i = 0; i < 50 && !ver; i++) { await sleep(200); try { ver = await (await fetch("http://127.0.0.1:9381/json/version")).json(); } catch {} }
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", `--user-data-dir=${prof}`, "--remote-debugging-port=9391", "about:blank"], { stdio: "ignore" });
+let ver; for (let i = 0; i < 50 && !ver; i++) { await sleep(200); try { ver = await (await fetch("http://127.0.0.1:9391/json/version")).json(); } catch {} }
 const ws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
 let id = 0; const wait = new Map(), errors = [];
 ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); }
@@ -55,7 +55,7 @@ async function device(origin, hash = "", fresh) { // fresh: a browser of its own
   const { result: { sessionId } } = await send("Target.attachToTarget", { targetId, flatten: true });
   for (const d of ["Page", "Runtime"]) await send(d + ".enable", {}, sessionId);
   await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, sessionId);
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.setItem('vellor.testApi','http://127.0.0.1:8831/repo')" }, sessionId);
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.setItem('vellor.testApi','http://127.0.0.1:8841/repo')" }, sessionId);
   await send("Page.navigate", { url: origin + "/" + hash }, sessionId); await sleep(1800);
   const f = async js => { const r = await send("Runtime.evaluate", { expression: `(async()=>{${js}})()`, awaitPromise: true, returnByValue: true }, sessionId);
     if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || "eval failed"); return r.result.result.value; };
@@ -71,7 +71,7 @@ const SHOTS = path.join(path.dirname(root), "shots-v63-c");
 
 try {
   fs.mkdirSync(SHOTS, { recursive: true });
-  const A = await device("http://127.0.0.1:8832");
+  const A = await device("http://127.0.0.1:8842");
   await A(set("#cn [name=k]", "good-key") + "document.getElementById('cn').requestSubmit();" + T(1200));
   await A(set("#ow [name=n]", "مدیر") + set("#ow [name=p]", "۱۳۷۹") + "document.getElementById('ow').requestSubmit();" + T(1200));
   await A(nav("#/prices") + set("#prc [name=gram]", "100000000") + "document.getElementById('prc').requestSubmit();" + T(300));

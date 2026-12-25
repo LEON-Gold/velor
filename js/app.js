@@ -1,15 +1,15 @@
 // Vellor gallery accounting: screens. Data lives in store.js, arithmetic in calc.js.
 import * as DB from "./store.js";
 import * as J from "./jalali.js";
-import * as FI from "./fi.js?v=1";
-import * as FC from "./fi-c.js?v=1";
-import * as FD from "./fi-d.js?v=2";
-import * as FE from "./fi-e.js?v=1";
-import { HELP, helpKey } from "./help.js?v=6";
+import * as FI from "./fi.js?v=2";
+import * as FC from "./fi-c.js?v=2";
+import * as FD from "./fi-d.js?v=3";
+import * as FE from "./fi-e.js?v=2";
+import { HELP, helpKey } from "./help.js?v=7";
 import * as CH from "./charts.js?v=1";
-import * as PS from "./paysvc.js?v=2";
+import * as PS from "./paysvc.js?v=3";
 import * as BK from "./bkplan.js?v=1";
-import { num, digits, fa, gr, r0, g3, faDigits, lab, MITHQAL, pctOk, FX, fxName, fxFmt, itemCalc, buyCalc, meltCalc, tradeCalc, invCalc, normalize, addBal, balance, priceOn, period, report, stock, holdings, nidOk, cardOk, latin, tillCalc } from "./calc.js?v=27";
+import { num, dec, digits, fa, gr, r0, g3, faDigits, lab, MITHQAL, pctOk, FX, fxName, fxFmt, itemCalc, buyCalc, meltCalc, tradeCalc, invCalc, normalize, addBal, balance, priceOn, period, report, stock, holdings, nidOk, cardOk, latin, tillCalc } from "./calc.js?v=28";
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -76,6 +76,9 @@ const moneyIn = v => v ? fa(v) : "";
 // typed money keeps its thousands separators
 document.addEventListener("input", e => { const t = e.target; if (!t.matches || !t.matches("input.money")) return;
   const raw = digits(t.value); const n = raw ? (+raw).toLocaleString("fa-IR") : ""; if (t.value !== n) { t.value = n; } });
+// any other number: «2,4», «2/4» and «2.4» are all 2.4; leaving the field shows how it was read («۲٫۴»)
+document.addEventListener("change", e => { const t = e.target; if (!t.matches || !t.matches('input.num[inputmode="decimal"]:not(.money):not([name="date"])')) return;
+  const n = dec(t.value); if (n) t.value = fa(n, 6); });
 async function hydratePhotos(root = document) { for (const img of $$("img[data-photo]", root)) { const u = await DB.photoUrl(img.dataset.photo); if (u) img.src = u; else img.closest(".ph")?.classList.add("none"); } }
 const back = () => history.length > 1 ? history.back() : go("#/");
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
@@ -646,10 +649,10 @@ function setKind(k) { const I = S.inv; if (!I || I.kind === k) return; I.kind = 
   for (const l of I.sale) l.profit = k === "r" ? (l.profit || shop().profit || "") : "";
   if (k === "r") I.doc = "pd"; }
 function readField(t) {
-  const I = S.inv, n = t.name;
+  const I = S.inv, n = t.name, val = () => t.classList.contains("money") ? num(t.value) : dec(t.value);
   const twin = (other, v) => { const e = t.closest("form, .line").querySelector(`[name=${other}]${t.dataset.s ? `[data-i="${t.dataset.i}"]` : ":not([data-s])"}`); if (e && e !== document.activeElement) e.value = v ? fa(v) : ""; };
-  if (!t.dataset.s) { if (n === "date") { const d = J.parse(t.value); if (d) I.day = d; } else if (n === "price" || n === "discount" || n === "tax") { I[n] = num(t.value); if (n === "price") twin("mq", r0(I.price * MITHQAL)); }
-    else if (n === "mq") { I.price = r0(num(t.value) / MITHQAL); twin("price", I.price); } else if (n === "discG") I.discG = t.value.trim() === "" ? "" : num(t.value);
+  if (!t.dataset.s) { if (n === "date") { const d = J.parse(t.value); if (d) I.day = d; } else if (n === "price" || n === "discount" || n === "tax") { I[n] = val(); if (n === "price") twin("mq", r0(I.price * MITHQAL)); }
+    else if (n === "mq") { I.price = r0(num(t.value) / MITHQAL); twin("price", I.price); } else if (n === "discG") I.discG = t.value.trim() === "" ? "" : dec(t.value);
     else if (n === "note") I.note = t.value.trim(); else if (n === "no") I.no = digits(t.value); else if (n === "seller" || n === "deliv") I[n] = t.value; else if (n === "time" || n === "due") I[n] = faDigits(t.value.trim()); return; }
   const l = I[t.dataset.s][+t.dataset.i]; if (!l) return;
   if (n === "pfind") return;
@@ -660,8 +663,8 @@ function readField(t) {
   if (n === "ang") { l.ang = digits(t.value); return; }
   if (t.dataset.s === "trade" && n === "price" && !l.u) twin("mq", +l.price ? r0(l.price * MITHQAL) : 0);
   if (t.dataset.s === "trade" && n === "weight") delete l.auto;
-  if (t.dataset.m != null) { const m = l.models[+t.dataset.m]; if (m) m[n.slice(2)] = n === "m_size" ? latin(t.value.trim()) : t.value.trim() === "" ? "" : num(t.value); return; }
-  l[n] = NUMF.has(n) ? (t.value.trim() === "" ? "" : num(t.value)) : n === "code" ? latin(t.value.trim()) : t.value;
+  if (t.dataset.m != null) { const m = l.models[+t.dataset.m]; if (m) m[n.slice(2)] = n === "m_size" ? latin(t.value.trim()) : t.value.trim() === "" ? "" : dec(t.value); return; }
+  l[n] = NUMF.has(n) ? (t.value.trim() === "" ? "" : val()) : n === "code" ? latin(t.value.trim()) : t.value;
   if (n === "method" && !RECEIPT.has(l.method) && !TRACK.has(l.method)) delete l.rcpt;
 }
 function pickProduct(sec, i, v) {
@@ -990,8 +993,8 @@ function partyForm(id, params) {
     if (nid && !nidOk(nid)) return toast("کد ملی درست نیست", 1);
     if (phone && !/^0?9\d{9}$|^0\d{10}$/.test(phone)) return toast("شماره تلفن درست نیست", 1);
     const dup = nid && DB.all("parties").find(x => x.nid === nid && x.id !== (old && old.id)); if (dup) return toast(`این کد ملی برای «${dup.name}» ثبت شده`, 1);
-    const sg = (v, t) => (t === "cr" ? -1 : 1) * num(v);
-    const open = f.openR ? { openR: r0(sg(f.openR.value, f.openRt.value)), openG: g3(sg(f.openG.value, f.openGt.value)), openFx: f.openFxK.value && num(f.openFxN.value) ? { [f.openFxK.value]: sg(f.openFxN.value, f.openFxT.value) } : {} } : {};
+    const sg = (v, t) => (t === "cr" ? -1 : 1) * v;
+    const open = f.openR ? { openR: r0(sg(num(f.openR.value), f.openRt.value)), openG: g3(sg(dec(f.openG.value), f.openGt.value)), openFx: f.openFxK.value && dec(f.openFxN.value) ? { [f.openFxK.value]: sg(dec(f.openFxN.value), f.openFxT.value) } : {} } : {};
     const rec = DB.save("parties", { ...(old || {}), name, kind: f.kind.value, vip: f.vip.checked, phone, nid, address: f.address.value.trim(), note: f.note.value.trim(), idPhoto: S.idPhoto || "", ...open });
     S.pfFor = null; toast("ذخیره شد");
     if (S.inv && S.pickReturn) { S.inv.partyId = rec.id; const h = S.pickReturn; S.pickReturn = null; go(h); } else go("#/party/" + rec.id); };
@@ -1081,14 +1084,14 @@ function productForm(id) {
     <section class="card"><h2>عکس</h2><div id="prb">${S.prPhoto ? `<figure class="ph"><img data-photo="${esc(S.prPhoto)}" alt=""></figure>` : `<p class="note">عکسی ندارد.</p>`}</div><label class="btn"><input type="file" accept="image/*" id="prp" hidden>انتخاب عکس</label></section>
     <div class="actions"><button class="btn pri">ذخیره</button><button type="button" class="btn ghost" data-act="back">انصراف</button>${old ? `<button type="button" class="btn danger" data-act="delprod" data-id="${old.id}">حذف</button>` : ""}</div></form>`, { back: 1, noNav: 1 });
   const f = $("#prf");
-  f.addEventListener("input", e => { const t = e.target, i = t.dataset.v; if (i == null) return; S.vars[+i][t.name] = t.name === "size" ? t.value.trim() : num(t.value); });
+  f.addEventListener("input", e => { const t = e.target, i = t.dataset.v; if (i == null) return; S.vars[+i][t.name] = t.name === "size" ? t.value.trim() : dec(t.value); });
   $("#prp").onchange = async e => { const fl = e.target.files[0]; if (!fl) return; S.prPhoto = await DB.addPhoto(fl); $("#prb").innerHTML = `<figure class="ph"><img data-photo="${esc(S.prPhoto)}" alt=""></figure>`; hydratePhotos($("#prb")); };
   f.onsubmit = e => { e.preventDefault(); if (!f.name.value.trim()) return toast("نام را بنویسید", 1);
     const vars = S.vars.filter(v => +v.weight > 0).map(v => ({ id: v.id || DB.newId(), size: v.size || "", weight: g3(v.weight), open: r0(v.open) }));
     if (!vars.length) return toast("دست‌کم یک مدل با وزن بنویسید", 1);
     let code = latin(f.code.value.trim()); if (!code) code = String(DB.all("products").reduce((m, x) => Math.max(m, +x.code || 0), 100) + 1);
     if (DB.all("products").some(x => x.code === code && x.id !== (old && old.id))) return toast("این کد قبلاً ثبت شده", 1);
-    const rec = DB.save("products", { ...(old || {}), code, name: f.name.value.trim(), cat: f.cat.value, karat: num(f.karat.value) || 18, wage: f.wage.value === "" ? "" : num(f.wage.value), costWage: f.costWage.value === "" ? "" : num(f.costWage.value), wt: f.wt.value, wageRial: f.wageRial.value === "" ? "" : r0(num(f.wageRial.value)), costRial: f.costRial.value === "" ? "" : r0(num(f.costRial.value)), minQty: r0(num(f.minQty.value)), variants: vars, photo: S.prPhoto || "" });
+    const rec = DB.save("products", { ...(old || {}), code, name: f.name.value.trim(), cat: f.cat.value, karat: dec(f.karat.value) || 18, wage: f.wage.value === "" ? "" : dec(f.wage.value), costWage: f.costWage.value === "" ? "" : dec(f.costWage.value), wt: f.wt.value, wageRial: f.wageRial.value === "" ? "" : r0(num(f.wageRial.value)), costRial: f.costRial.value === "" ? "" : r0(num(f.costRial.value)), minQty: r0(dec(f.minQty.value)), variants: vars, photo: S.prPhoto || "" });
     S.prFor = null; toast("ذخیره شد"); go("#/product/" + rec.id); };
   hydratePhotos(f);
 }
@@ -1325,7 +1328,7 @@ function pricesView() {
     <section class="card"><h2>سابقه</h2>${L.length ? `<div class="list">${L.map(p => `<div class="row"><span class="t">${dstr(p.day)}</span><span class="v">${money(p.gram)}</span></div>`).join("")}</div>` : `<p class="empty">هنوز قیمتی ثبت نشده.</p>`}</section>`, { back: 1 });
   $("#prc").oninput = e => { const v = num(e.currentTarget.gram.value); $("#mq").textContent = v ? fa(v * 4.3318) : "—"; };
   $("#prc").onsubmit = e => { e.preventDefault(); const v = num(e.target.gram.value); if (!(v > 0)) return toast("قیمت را بنویسید", 1); DB.save("prices", { id: "p" + day(), day: day(), gram: r0(v), by: me().id }); toast("قیمت امروز ثبت شد"); pricesView(); };
-  $("#dfl").onsubmit = e => { e.preventDefault(); const f = e.target; DB.save("settings", { ...shop(), id: "shop", wage: num(f.wage.value), profit: num(f.profit.value), tax: num(f.tax.value) }); toast("ذخیره شد"); };
+  $("#dfl").onsubmit = e => { e.preventDefault(); const f = e.target; DB.save("settings", { ...shop(), id: "shop", wage: dec(f.wage.value), profit: dec(f.profit.value), tax: dec(f.tax.value) }); toast("ذخیره شد"); };
 }
 
 // ---------- «بازار» (owner, 2026-12-02): Velor's own market page. Prices come from Velor's own feed (tools/market.mjs on the
@@ -1413,7 +1416,7 @@ function settingsView() {
     <div class="grid">${field("از بالا (میلی‌متر)", "top", fa(m.top, 1), { num: 1 })}${field("از پایین (میلی‌متر)", "bottom", fa(m.bottom, 1), { num: 1 })}${field("حاشیه‌ی دو کناره (میلی‌متر)", "side", fa(m.side, 1), { num: 1 })}</div>
     <p class="note">در پنجره‌ی چاپ مرورگر: کاغذ A5، و اندازه ۱۰۰٪ (Actual size). حاشیه‌ها را خود اپ می‌دهد.</p></section>
     <div class="actions"><button class="btn pri">ذخیره</button></div></form>`, { back: 1 });
-  $("#stf").onsubmit = e => { e.preventDefault(); const f = e.target, t = num(f.top.value), b = num(f.bottom.value), sd = num(f.side.value);
+  $("#stf").onsubmit = e => { e.preventDefault(); const f = e.target, t = dec(f.top.value), b = dec(f.bottom.value), sd = dec(f.side.value);
     if (t < 0 || b < 0 || sd < 0 || t + b > 170 || sd > 40) return toast("این فاصله‌ها جای فاکتور را نمی‌گذارند؛ از بالا و پایین با هم کمتر از ۱۷ سانت باشد", 1);
     DB.save("settings", { ...shop(), id: "shop", name: f.name.value.trim() || "ولور", terms: f.terms.value.trim(), thanks: f.thanks.value.trim(), mTop: Math.round(t * 10) / 10, mBottom: Math.round(b * 10) / 10, mSide: Math.round(sd * 10) / 10 }); toast("ذخیره شد"); };
 }
@@ -1966,7 +1969,7 @@ function countForm() {
     <button class="btn pri wide">ثبت شمارش</button></form>`);
   $(".fab")?.remove(); // the round «سند جدید» sat on «ثبت شمارش» at 390, and would drop what was typed
   $("#cnt").onsubmit = e => { e.preventDefault(); const f = e.target, d = J.parse(f.date.value); if (!d || d > day()) return toast("تاریخ را درست بنویسید", 1);
-    const lines = keys.map(k => [k, f.elements["n:" + k].value.trim()]).filter(([, v]) => v !== "").map(([k, v]) => FC.countLine(k, sys[k], num(v)));
+    const lines = keys.map(k => [k, f.elements["n:" + k].value.trim()]).filter(([, v]) => v !== "").map(([k, v]) => FC.countLine(k, sys[k], dec(v)));
     if (!lines.length) return toast("چیزی شمرده نشده", 1);
     const r = DB.save("counts", { day: d, note: f.note.value.trim(), by: me().id, lines }); go("#/metal/count/" + r.id); };
 }

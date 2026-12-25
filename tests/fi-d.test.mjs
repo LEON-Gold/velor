@@ -1,7 +1,7 @@
 // FI phase D (profit & cash): every expected number is worked out by hand in the comment next to it.
 // node tests/fi-d.test.mjs
-import * as FD from "../js/fi-d.js?v=2";
-import * as C from "../js/calc.js?v=27";
+import * as FD from "../js/fi-d.js?v=3";
+import * as C from "../js/calc.js?v=28";
 import * as J from "../js/jalali.js";
 
 let fails = 0;
