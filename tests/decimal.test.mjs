@@ -38,6 +38,10 @@ try {
   const r = await A(`const I=__vellor.S.inv,l=I.sale[0];return [l.weight,l.karat,l.wage,l.profit,I.price,${V("#inv [name=price]")}]`);
   check("invoice: percents are decimals, the price in rials is whole", String(r) === "2.4,18,12.5,7.25,249330000,۲۴۹٬۳۳۰٬۰۰۰", r);
   check("invoice: the date keeps its slashes", /^[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}$/.test(await A(`${"const e=document.querySelector('#inv [name=date]');e.dispatchEvent(new Event('change',{bubbles:true}));return e.value"}`)));
+  // pieces and currency: a thousand written with a comma is pointed out while typing; a weight is not
+  const said = async (sel, v) => A("document.getElementById('toast')?.remove();" + `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))}` + "return document.getElementById('toast')?.textContent||''");
+  const w1 = await said(F("sale", "qty"), "1,250"), quiet = [await said(F("sale", "qty"), "1250"), await said(F("sale", "qty"), "1,5"), await said(F("sale", "weight"), "1,250"), await said("#inv [name=price]", "93,000")];
+  check("«1,250» pieces: told that it is ۱٫۲۵ and how to write ۱۲۵۰", /۱٫۲۵ خوانده/.test(w1) && /۱۲۵۰$/.test(w1), w1); check("no such word for 1250, 1,5, a weight or a rial amount", quiet.every(x => !x), quiet.join(" | "));
   // the stock count
   await A.go("#/metal/count/new", 400); if (!await A("return !!document.getElementById('cnt')")) await A.go("#/metal/count", 400);
   await A(set('#cnt [name="n:melt"]', "10,75") + "document.querySelector('#cnt [name=date]').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('cnt').requestSubmit();" + T(400));

@@ -77,8 +77,12 @@ const moneyIn = v => v ? fa(v) : "";
 document.addEventListener("input", e => { const t = e.target; if (!t.matches || !t.matches("input.money")) return;
   const raw = digits(t.value); const n = raw ? (+raw).toLocaleString("fa-IR") : ""; if (t.value !== n) { t.value = n; } });
 // any other number: «2,4», «2/4» and «2.4» are all 2.4; leaving the field shows how it was read («۲٫۴»)
-document.addEventListener("change", e => { const t = e.target; if (!t.matches || !t.matches('input.num[inputmode="decimal"]:not(.money):not([name="date"])')) return;
+document.addEventListener("change", e => { const t = e.target; if (!t.matches || !t.matches('input.num[inputmode="decimal"]:not(.money):not([name="date"]), input.num[name="open"]')) return;
   const n = dec(t.value); if (n) t.value = fa(n, 6); });
+// pieces and currency: «1,000» is 1 by the same rule, so whoever meant a thousand is told while typing, before Enter saves it
+const COUNTF = /^(n|qty|m_qty|open|openFxN|minQty)$|^n:(fx|p):/;
+document.addEventListener("input", e => { const t = e.target; if (!t.matches || !t.matches("input.num:not(.money)") || !COUNTF.test(t.name)) return;
+  if (/^[1-9]\d{0,2}[.,/٫،]\d{3}$/.test(latin(t.value).trim())) toast(`این عدد ${fa(dec(t.value), 3)} خوانده می‌شود. برای هزار، ویرگول نگذارید: ${faDigits(latin(t.value).replace(/\D/g, ""))}`, 1); });
 async function hydratePhotos(root = document) { for (const img of $$("img[data-photo]", root)) { const u = await DB.photoUrl(img.dataset.photo); if (u) img.src = u; else img.closest(".ph")?.classList.add("none"); } }
 const back = () => history.length > 1 ? history.back() : go("#/");
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
