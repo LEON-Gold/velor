@@ -145,14 +145,21 @@ export async function addPhoto(file) {
   const blob = await shrink(file), id = "ph" + newId();
   await tx("photos", "readwrite", s => s.put(blob, id)); pendingPhotos.add(id); persist(); soonPush(); return id;
 }
+/* a picture another device took: fetched once, then kept here. null: it is not there; undefined: no answer */
+async function fetchPhoto(id) {
+  if (!key()) return null;
+  try { const r = await fetch(`${API}/contents/photos/${id}.jpg?ref=${CFG.branch}`, { headers: headers({ Accept: "application/vnd.github.raw" }), signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return null; const b = new Blob([await r.blob()], { type: "image/jpeg" }); await tx("photos", "readwrite", s => s.put(b, id)); return b; } catch { return undefined; }
+}
+/** the pictures the present records point at that are not on this device */
+export async function photosAway() {
+  const here = new Set(await tx("photos", "readonly", s => s.getAllKeys())), used = COLS.flatMap(c => c === "log" ? [] : all(c).flatMap(r => [r.photo, r.idPhoto])).filter(x => typeof x === "string" && x);
+  return [...new Set(used)].filter(id => !here.has(id));
+}
 export async function photoUrl(id) {
   if (!id) return "";
   if (photoUrls.has(id)) return photoUrls.get(id);
-  let b = await tx("photos", "readonly", s => s.get(id));
-  if (!b && key()) {
-    try { const r = await fetch(`${API}/contents/photos/${id}.jpg?ref=${CFG.branch}`, { headers: headers({ Accept: "application/vnd.github.raw" }) });
-      if (r.ok) { b = new Blob([await r.blob()], { type: "image/jpeg" }); await tx("photos", "readwrite", s => s.put(b, id)); } } catch {}
-  }
+  const b = await tx("photos", "readonly", s => s.get(id)) || await fetchPhoto(id);
   if (!b) return "";
   const u = URL.createObjectURL(b); photoUrls.set(id, u); return u;
 }
@@ -242,9 +249,13 @@ export const joinLink = () => location.origin + location.pathname + "#join=" + e
 export const info = () => ({ status, lastSync, waiting: pending.size + pendingPhotos.size, connected: !!key() });
 
 // ---------- backup ----------
+/** the whole shop in one file. Pictures this device never opened are fetched first (2026-12-26: they were left out without a
+ *  word); the ones that could not be fetched are counted in `missing` of the returned blob, so the page can say so */
 export async function exportAll() {
-  const photos = {}; for (const id of await tx("photos", "readonly", s => s.getAllKeys())) photos[id] = await blobB64(await tx("photos", "readonly", s => s.get(id)));
-  return new Blob([JSON.stringify({ app: "vellor", v: 1, at: new Date().toISOString(), data, photos })], { type: "application/json" });
+  const away = key() ? await photosAway() : [];
+  while (away.length) if ((await Promise.all(away.splice(0, 6).map(fetchPhoto))).every(b => b === undefined)) break; // no internet: do not try them all
+  const missing = (await photosAway()).length, photos = {}; for (const id of await tx("photos", "readonly", s => s.getAllKeys())) photos[id] = await blobB64(await tx("photos", "readonly", s => s.get(id)));
+  return Object.assign(new Blob([JSON.stringify({ app: "vellor", v: 1, at: new Date().toISOString(), data, photos })], { type: "application/json" }), { missing });
 }
 /* a backup file can come from anywhere, so only what the app itself writes is taken from it (security, 2026-12-25): known
    collections, records that are objects, ids made of plain letters (an id goes into links and buttons) and real photo data */

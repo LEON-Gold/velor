@@ -148,6 +148,19 @@ try {
   const un = path.join(path.dirname(EXE()), "uninstall.exe"); execFileSync(un, ["/S"]); await until(() => !EXE(), 20000);
   check("it can be removed", !EXE()); install(NEW); await start(); await login();
   check("removed and installed again: the data is still there", (await names()).includes("سارا نوری"), await names());
+
+  // ---------- the shop moves from the site: a fresh PC starts from the file made there (tests/move-ui.test.mjs) ----------
+  pull(); await gone(); await closed(); for (const d of [path.join(LOCAL, "EBWebView"), ROAM]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  const FROM = "C:\\پشتیبان سایت"; fs.mkdirSync(FROM, { recursive: true }); fs.copyFileSync(path.join(import.meta.dirname, "from-site.json"), path.join(FROM, "vellor-1405-10-05.json"));
+  await start(); check("a fresh PC offers to start from a backup", await app("return !!document.getElementById('imp0')"));
+  const { root } = (await app.send("DOM.getDocument")).result, { nodeId } = (await app.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#imp0" })).result;
+  await app.send("DOM.setFileInputFiles", { nodeId, files: [path.join(FROM, "vellor-1405-10-05.json")] }); await seen("#lg");
+  await app(set("#lg [name=u]", "مدیر") + set("#lg [name=p]", "Vellor1405") + "document.getElementById('lg').requestSubmit();"); check("the name and password of the site open it", !!await until(() => app("return !!document.querySelector('.side')")));
+  const mv = await app("const D=__vellor.DB,i=D.get('invoices','I1'),p=D.get('parties','P1'),g=D.get('products','G1');return [i.no,i.items[0].weight,i.price,i.pays[0].amount,p.name,p.openG,p.openR,g.variants[0].weight].join()");
+  check("the records of the site are there, number for number", mv === "10001,2.4,250000000,700000000,مشتری نمونه,-1.25,5000000,3.42", mv);
+  await go("#/product/G1"); check("the product's picture is there", !!await until(() => app("return [...document.images].some(i=>i.src.startsWith('blob:')&&i.naturalWidth===40)"))); await app.shot("7-product");
+  await go("#/party/P1"); check("the customer's card is there", !!await until(() => app("return [...document.images].some(i=>i.src.startsWith('blob:')&&i.naturalWidth===40)")));
+
   check("nothing went to the internet", outside.length === 0, [...new Set(outside)].slice(0, 5).join(" "));
   check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (e) { screen("stopped"); check("the run finished", false, e.stack); }

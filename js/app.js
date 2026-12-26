@@ -1459,7 +1459,9 @@ const fsMem = {}; // this session's copy (and the only one where a handle cannot
 async function fsGet(k) { if (fsMem[k]) return fsMem[k]; try { const d = await FSDB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch { return null; } }
 async function fsPut(k, v) { fsMem[k] = v; try { const d = await FSDB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = ok; t.onerror = ok; }); } catch {} }
 const bkName = () => `vellor-${J.str(day()).replace(/\//g, "-")}.json`;
-async function bkWrite(dir) { const fh = await dir.getFileHandle(bkName(), { create: true }), w = await fh.createWritable(); await w.write(await DB.exportAll()); await w.close(); lsSet("vellor.bkAt", String(Date.now())); lsSet("vellor.bkErr", null); }
+async function bkWrite(dir) { const bl = await DB.exportAll(), fh = await dir.getFileHandle(bkName(), { create: true }), w = await fh.createWritable(); await w.write(bl); await w.close(); lsSet("vellor.bkAt", String(Date.now())); lsSet("vellor.bkErr", null); lsSet("vellor.bkPh", bl.missing ? String(bl.missing) : null); return bl; }
+// pictures of other devices that could not be fetched are not in the file: said at once and on the backup page, until a whole one is made
+const bkSaid = bl => bl.missing ? toast(`پشتیبان ذخیره شد، ولی ${fa(bl.missing)} عکس در آن نیست. وقتی اینترنت وصل است دوباره پشتیبان بگیرید.`, 1) : toast("پشتیبان ذخیره شد");
 let bkBusy = false;
 /* in the Windows program (2026-12-25) the program writes the files: to the picked folder, and always to its own folder on the
    PC (last 14). «آخرین پشتیبان» counts only the picked folder: a copy on the same PC is lost together with the PC. */
@@ -1505,7 +1507,9 @@ async function restoreFrom(file, after) {
   // what is here now is kept first, so a wrong file can be undone
   if (NB && DB.all("users").length) { try { await nbSend("bk_write", "-before-restore", "own"); } catch { return toast("قبل از بازگردانی، از اطلاعات فعلی نسخه گرفته نشد؛ چیزی عوض نشد", 1); } }
   try { await DB.importAll(file); } catch (e) { return toast(e && e.status === 0 ? "این فایل پشتیبان ولور نیست" : "این فایل خراب است یا کامل خوانده نشد", 1); }
-  toast("اطلاعات پشتیبان بالا آمد"); after && after(); }
+  const away = NB ? (await DB.photosAway()).length : 0; // online the pictures come by themselves
+  if (away) toast(`اطلاعات بالا آمد، ولی ${fa(away)} عکس در این فایل نبود. از نسخه‌ی آنلاین یک پشتیبان تازه بگیرید و دوباره همین‌جا بیاورید.`, 1); else toast("اطلاعات پشتیبان بالا آمد");
+  after && after(); }
 const RESTORE = `<section class="card"><h2>بالا آوردن از پشتیبان</h2><p class="note">فایل پشتیبان را از فلش یا هارد انتخاب کنید. هر سندی که در فایل هست به شکل همان فایل برمی‌گردد؛ سندهایی که در فایل نیست دست نمی‌خورد. قبل از آن، از اطلاعات فعلی خودکار یک نسخه گرفته می‌شود.</p>
       <label class="btn wide"><input type="file" accept=".json,application/json" id="imp" hidden>انتخاب فایل پشتیبان</label></section>`;
 const bkSize = n => n > 1048576 ? fa(n / 1048576, 1) + " مگابایت" : fa(Math.max(1, Math.round(n / 1024))) + " کیلوبایت";
@@ -1538,7 +1542,7 @@ async function backupCard() {
   if (NB) return nbCard();
   const dir = window.showDirectoryPicker ? await fsGet("dir") : null, perm = dir ? await dir.queryPermission({ mode: "readwrite" }).catch(() => "denied") : "";
   return `<section class="card"><h2>پشتیبان روی فلش یا هارد</h2><p class="note">یک فایل از همه‌ی اطلاعات و عکس‌ها. اگر کامپیوتر عوض شد یا خراب شد، با همین فایل همه‌چیز بدون اینترنت روی دستگاه تازه برمی‌گردد. بهتر است روی فلش یا هارد جدا باشد، نه فقط روی خود کامپیوتر.</p>
-    <div class="kv"><span>آخرین پشتیبان</span><b>${bkWhen()}</b></div>
+    <div class="kv"><span>آخرین پشتیبان</span><b>${bkWhen()}</b></div>${+lsGet("vellor.bkPh") ? `<p class="note"><b>${fa(+lsGet("vellor.bkPh"))} عکس در آخرین پشتیبان نیست؛ وقتی اینترنت وصل است دوباره بگیرید.</b></p>` : ""}
     ${window.showDirectoryPicker ? (dir ? `<div class="kv"><span>پوشه‌ی پشتیبان</span><b dir="auto">${esc(dir.name)}</b></div>
       ${perm === "granted" ? `<p class="note">هر روز خودکار یک فایل در این پوشه ذخیره می‌شود (هر روز یک فایل جدا). اگر فلش جدا باشد، دفعه‌ی بعد که وصل شد ادامه می‌دهد.${lsGet("vellor.bkErr") ? " <b>آخرین بار فلش یا هارد پیدا نشد.</b>" : ""}</p>`
         : `<p class="note">ویندوز برای نوشتن در این پوشه دوباره اجازه می‌خواهد.</p><button class="btn pri wide" data-act="bkgrant">اجازه به پوشه‌ی پشتیبان</button>`}
@@ -1552,10 +1556,10 @@ async function saveBackupFile() { // one file, saved where the person picks (Chr
   if (!isOwner()) return false; // the whole shop in one file: managers only
   if (NB) { const t = Date.now(); try { if (!(await nbSend("bk_save_as"))) return false; } catch { toast("آنجا ذخیره نشد؛ جای دیگری انتخاب کنید", 1); return false; }
     lsSet("vellor.bkAt", String(t)); toast("پشتیبان ذخیره شد"); return true; }
-  const bl = await DB.exportAll();
-  if (window.showSaveFilePicker) { try { const fh = await showSaveFilePicker({ suggestedName: bkName(), types: [{ description: "پشتیبان ولور", accept: { "application/json": [".json"] } }] }), w = await fh.createWritable(); await w.write(bl); await w.close(); } catch { return false; } }
-  else { const u = URL.createObjectURL(bl), x = document.createElement("a"); x.href = u; x.download = bkName(); x.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-  lsSet("vellor.bkAt", String(Date.now())); toast("پشتیبان ذخیره شد"); return true;
+  let bl; // the window for the place comes first: the browser opens it only right after the tap, and fetching pictures can take longer
+  if (window.showSaveFilePicker) { try { const fh = await showSaveFilePicker({ suggestedName: bkName(), types: [{ description: "پشتیبان ولور", accept: { "application/json": [".json"] } }] }), w = await fh.createWritable(); bl = await DB.exportAll(); await w.write(bl); await w.close(); } catch { return false; } }
+  else { bl = await DB.exportAll(); const u = URL.createObjectURL(bl), x = document.createElement("a"); x.href = u; x.download = bkName(); x.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+  lsSet("vellor.bkAt", String(Date.now())); lsSet("vellor.bkPh", bl.missing ? String(bl.missing) : null); bkSaid(bl); return true;
 }
 async function quickBackup() { // to the backup folder when there is one, else a file saved by hand
   if (NB) { const i = await NB("bk_info").catch(() => ({}));
@@ -1563,7 +1567,7 @@ async function quickBackup() { // to the backup folder when there is one, else a
     if (i.dir) toast("پوشه‌ی پشتیبان پیدا نشد؛ جای دیگری را انتخاب کنید", 1);
     return saveBackupFile(); }
   const dir = window.showDirectoryPicker ? await fsGet("dir") : null; if (!dir) return saveBackupFile();
-  try { if ((await dir.requestPermission({ mode: "readwrite" })) === "granted") { await bkWrite(dir); toast("پشتیبان ذخیره شد"); return true; } } catch { lsSet("vellor.bkErr", "1"); }
+  try { if ((await dir.requestPermission({ mode: "readwrite" })) === "granted") { bkSaid(await bkWrite(dir)); return true; } } catch { lsSet("vellor.bkErr", "1"); }
   toast("فلش یا هارد پیدا نشد؛ وصلش کنید و دوباره بزنید", 1); return false;
 }
 /* closing the Windows app (owner 2026-12-08): when something changed since the last backup, ask first: back up, or leave without.
@@ -1728,10 +1732,10 @@ document.addEventListener("click", async e => {
     case "bkpick": if (NB) { if (!(await NB("bk_pick"))) break; const r = await nbWrite("-" + hhmm()).catch(() => ({})); if (r.out) lsSet("vellor.bkAuto", String(Date.now()));
         toast(r.out ? "پوشه انتخاب شد و اولین پشتیبان ذخیره شد" : "در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", !r.out); syncView(); break; }
       { let dir; try { dir = await showDirectoryPicker({ id: "vellor-backup", mode: "readwrite" }); } catch { break; }
-      await fsPut("dir", dir); try { await bkWrite(dir); toast("پوشه انتخاب شد و اولین پشتیبان ذخیره شد"); } catch { toast("در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", 1); } syncView(); break; }
+      await fsPut("dir", dir); try { const bl = await bkWrite(dir); if (bl.missing) bkSaid(bl); else toast("پوشه انتخاب شد و اولین پشتیبان ذخیره شد"); } catch { toast("در این پوشه نمی‌شود نوشت؛ پوشه‌ی دیگری انتخاب کنید", 1); } syncView(); break; }
     case "bkgrant": case "bknow": if (NB) { await quickBackup(); syncView(); break; }
       { const dir = await fsGet("dir"); if (!dir) break;
-      try { if ((await dir.requestPermission({ mode: "readwrite" })) !== "granted") break; await bkWrite(dir); toast("پشتیبان ذخیره شد"); } catch { lsSet("vellor.bkErr", "1"); toast("فلش یا هارد پیدا نشد؛ وصلش کنید و دوباره بزنید", 1); } syncView(); break; }
+      try { if ((await dir.requestPermission({ mode: "readwrite" })) !== "granted") break; bkSaid(await bkWrite(dir)); } catch { lsSet("vellor.bkErr", "1"); toast("فلش یا هارد پیدا نشد؛ وصلش کنید و دوباره بزنید", 1); } syncView(); break; }
     case "ukey": { const u = DB.get("users", id); if (!u || !isOwner()) return;
       const p1 = prompt(`رمز ورود از دستگاه تازه برای «${u.name}»\nدست‌کم ۱۰ حرف، با حرف و عدد. با این نام و رمز هر دستگاهی وارد ولور می‌شود.\n(خالی بگذارید و «تأیید» بزنید تا ورود از دستگاه تازه برای او بسته شود)`);
       if (p1 === null) return; if (p1 === "") { dropKey(u.id); toast("ورود از دستگاه تازه برایش بسته شد"); usersView(); return; }

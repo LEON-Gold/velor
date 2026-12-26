@@ -80,6 +80,6 @@ export async function open({ port, dev = port + 600, width = 1366, height = 768,
     return f;
   }
   const tmp = (n, data) => { const p = path.join(prof, n); fs.writeFileSync(p, data); return p; };
-  const end = () => { ws.close(); chrome.kill(); site.close(); site.closeAllConnections?.(); console.log(fails ? `\n${fails} FAILED` : "\nall passed"); process.exit(fails ? 1 : 0); };
-  return { PC, win, dlg, errors, outside, blocked, tmp, end };
+  const stop = () => { ws.close(); chrome.kill(); site.close(); site.closeAllConnections?.(); }, end = () => { stop(); console.log(fails ? `\n${fails} FAILED` : "\nall passed"); process.exit(fails ? 1 : 0); };
+  return { PC, win, dlg, errors, outside, blocked, tmp, stop, end };
 }
