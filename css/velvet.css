@@ -14,7 +14,7 @@
   --glass: linear-gradient(168deg, rgb(255 247 224 / .12), rgb(255 247 224 / .05) 34%, rgb(255 247 224 / .03) 70%, rgb(240 204 130 / .08)); --glass-deep: rgb(9 16 12 / .5);
   --rim: linear-gradient(180deg, rgb(255 247 224 / .62), rgb(255 247 224 / .13) 16%, rgb(255 247 224 / .08) 80%, rgb(240 206 138 / .6));
   --shine: inset 0 14px 22px -20px rgb(255 247 224 / .6), inset 0 -18px 24px -23px rgb(240 206 138 / .6), 0 26px 50px -34px #000;
-  --lift: 0 30px 80px -24px #000; --near: url(stage.webp); --head: rgb(5 10 7 / .8); --stage: url(stage-far.webp); --stage-veil: linear-gradient(rgb(7 13 10 / .5), rgb(7 13 10 / .62));
+  --lift: 0 30px 80px -24px #000; --near: url(stage.webp); --soft: url(stage-soft.webp); --head: rgb(5 10 7 / .8); --stage: url(stage-far.webp); --stage-veil: linear-gradient(rgb(7 13 10 / .5), rgb(7 13 10 / .62));
   --pri: linear-gradient(180deg, #FFF0CB, #ECCB86 58%, #D8AE62); --on-pill: linear-gradient(180deg, #FFFBF0, #F1E3C2); --on-pill-ink: #17130A;
   --disp: Vazirmatn, Tahoma, sans-serif; --r: 22px; --rc: 14px; --rt: 26px; --pill: 999px; --pad: 18px; --side: 252px; color-scheme: dark; }
 :root[data-theme="light"] {
@@ -22,7 +22,7 @@
   --accent: #1F4D37; --accent-ink: #FFF8E6; --accent-soft: rgb(31 77 55 / .1); --btn: #1F3A2B; --btn-ink: #FFF8E6; --navy: #1F3A2B; --gold: #B98B3C; --gold-hi: #E3C88D; --forest: #17251D; --forest2: #24382C;
   --dr: #8E2F36; --cr: #1A6446; --warn: #7D4F0B; --info: #2C5282; --bar: rgb(36 80 58 / .3); --bar-hi: #24503A; --focus: #1F4D37; --veil: rgb(21 32 26 / .5);
   --glass: linear-gradient(168deg, rgb(255 255 255 / .92), rgb(255 255 255 / .66)); --glass-deep: rgb(255 255 255 / .5); --rim: linear-gradient(180deg, #fff, rgb(255 255 255 / .5) 30%, rgb(185 139 60 / .35));
-  --shine: 0 20px 44px -30px rgb(21 32 26 / .5); --lift: 0 30px 70px -28px rgb(15 24 18 / .6); --near: url(stage-light.webp); --head: rgb(240 243 238 / .86); --stage: none; --stage-veil: radial-gradient(90% 60% at 20% 0%, #F7F4E9, transparent), radial-gradient(80% 70% at 90% 100%, #C9D8CB, transparent);
+  --shine: 0 20px 44px -30px rgb(21 32 26 / .5); --lift: 0 30px 70px -28px rgb(15 24 18 / .6); --near: url(stage-light.webp); --soft: url(stage-soft-light.webp); --head: rgb(240 243 238 / .86); --stage: none; --stage-veil: radial-gradient(90% 60% at 20% 0%, #F7F4E9, transparent), radial-gradient(80% 70% at 90% 100%, #C9D8CB, transparent);
   --pri: linear-gradient(180deg, #2C4E3B, #1B3427); --on-pill: linear-gradient(180deg, #24402F, #182C20); --on-pill-ink: #FFF8E6; color-scheme: light; }
 
 /* ---------- dark stages inside the page (an account's balance, an invoice's total): the same inks in both looks ---------- */
@@ -195,7 +195,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   .deck .stg { min-height: 590px; margin: 0; padding: 0 0 6px; } .stg::before { display: none; } .home-q { position: sticky; bottom: 22px; }
   /* the bust stands behind the middle column: the page's own middle, not the window's */
   body:has(.deck)::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 900px; background: linear-gradient(var(--head) 40px, transparent 118px), var(--near) calc(50% - var(--side) / 2) 0 / max(calc(100% + var(--side)), 1500px) auto no-repeat; -webkit-mask: linear-gradient(#000 74%, transparent); mask: linear-gradient(#000 74%, transparent); }
-  body:has(.deck) :is(.deck .card, .warnc, .side) { background: var(--glass), var(--glass-deep); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+  /* the panes stand over a picture that is out of focus already; js/motion.js cut() says where on it each one is. A live blur here was computed again at every frame of the film */
+  body:has(.deck) :is(.deck .card, .deck .stg-c, .warnc, .side) { --W: max(100vw + var(--side), 1500px); -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: var(--tint, var(--glass), linear-gradient(var(--glass-deep) 0 0)), linear-gradient(var(--head) 40px, transparent 118px) 0 calc(0px - var(--gy, 0px)) / 100% 900px no-repeat, var(--soft) calc((100vw - var(--W) - var(--side)) / 2 - var(--gx, 0px)) calc(0px - var(--gy, 0px)) / var(--W) auto no-repeat; }
+  .deck .stg-c { --tint: linear-gradient(100deg, rgb(9 16 12 / .72), rgb(66 78 52 / .62)); } :root[data-theme="light"] .deck .stg-c { --tint: linear-gradient(100deg, rgb(23 38 29 / .9), rgb(48 66 50 / .84)); }
   .home-q .btn { flex: 0 1 auto; } .stg-c.a { top: 18%; inset-inline-start: 0; } .stg-c.b { inset-inline-end: 0; }
 }
 .ghd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .ghd h2 { margin: 0; } .ghd .pill, .ghd .lnk { font-size: 13px; color: var(--muted); }
@@ -315,7 +318,7 @@ body:has(.gate)::before { background: linear-gradient(to left, rgb(7 13 10 / 0) 
   .gate .brand::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -90px; width: 100vw; height: 330px; transform: translateX(-50%); background: url(stage.webp) 50% -74px / 760px auto no-repeat; -webkit-mask: linear-gradient(transparent, #000 34%, #000 66%, transparent); mask: linear-gradient(transparent, #000 34%, #000 66%, transparent); }
 }
 .gate .card, .gate.login .card, .lockdlg .card { border: 0; padding: 26px 26px 24px; gap: 14px; background: linear-gradient(168deg, rgb(24 36 28 / .72), rgb(9 16 12 / .72)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
-.lockdlg .card { background: var(--solid); }
+.lockdlg .card { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .gate .card h2, .gate.login .card h2, .lockdlg h2 { margin: 0; font-size: 24px; font-weight: 300; text-align: right; }
 .gate details.card:not([open]) { display: block; padding-block: 18px; }
 .gate .gfoot .linkbtn { color: #F3D9A2; text-decoration: none; } .gate > .note { color: #F2EEE2; } #lg .btn.pri { height: 48px; }
@@ -323,6 +326,9 @@ body:has(.gate)::before { background: linear-gradient(to left, rgb(7 13 10 / 0) 
 @media (min-width: 900px) {
   .gate { max-width: 1240px; grid-template-columns: minmax(0, 1fr) 392px; column-gap: 60px; padding: 40px 72px; }
   .gate, .gate.login { row-gap: 0; } .gate > * + *:not(.brand) { margin-top: 16px; } .gate > .brand + * { margin-top: 0; }
+  .gate .card, .gate.login .card { --W: max(100vw, 160vh); -webkit-backdrop-filter: none; backdrop-filter: none; /* as on the home page: a piece of the soft picture, not a live blur */
+    background: linear-gradient(168deg, rgb(24 36 28 / .72), rgb(9 16 12 / .72)), linear-gradient(to left, rgb(7 13 10 / 0) 45%, rgb(7 13 10 / .55)) calc(0px - var(--gx, 0px)) calc(0px - var(--gy, 0px)) / 100vw 100vh no-repeat,
+      url(stage-soft.webp) calc((100vw - var(--W)) / 2 - var(--gx, 0px)) calc((100vh - var(--W) * .625) * .3 - var(--gy, 0px)) / var(--W) auto no-repeat; }
   .gate .brand { grid-column: 1; grid-row: 1 / span 9; align-self: center; height: 0; align-content: center; justify-items: start; } /* it spans empty rows: neither a gap nor its own height may push the form up */ .gate .brand .wordm { height: 128px; } .gate .brand span { font-size: 17px; }
   .gate > :not(.brand) { grid-column: 2; } .gate:not(:has(.card)) { grid-template-columns: 1fr; }
 }
@@ -396,7 +402,9 @@ body:has(.gate)::before { background: linear-gradient(to left, rgb(7 13 10 / 0) 
 .page > .sway { --W: max(100% + var(--side), 1500px); width: calc(var(--W) * .25); left: calc((100% - var(--W)) / 2 - var(--side) / 2 + var(--W) * .375); top: 0; margin-top: calc(var(--W) * .1734375); } /* a margin, because its percent counts from the width */
 #main > .sway { --W: max(100vw, 160vh); position: fixed; width: calc(var(--W) * .25); left: calc((100vw - var(--W)) / 2 + var(--W) * .375); top: calc((100vh - var(--W) * .625) * .3 + var(--W) * .1734375); } #main > .sway + .gate { position: relative; z-index: 1; }
 .lens::before { transform: rotate(var(--turn, 0deg)); }
-:root { interpolate-size: allow-keywords; }
+:root { interpolate-size: allow-keywords; --glide: cubic-bezier(.22,1,.3,1); }
+/* that curve, cut where less than half a hundredth of the way is left: a weak PC stops drawing a third sooner and nobody sees a difference */
+@supports (animation-timing-function: linear(0, 1)) { :root { --glide: linear(0, 0.0377 1.2%, 0.1129 3.6%, 0.2121 6.9%, 0.3267 10.9%, 0.448 15.6%, 0.5666 20.8%, 0.6737 26.6%, 0.7635 33%, 0.8344 39.8%, 0.888 47.1%, 0.927 54.9%, 0.9547 63.1%, 0.9739 71.7%, 0.9867 80.8%, 0.995 90.2%, 1); } }
 @media (hover: hover) { .btn.pri:hover { background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .75) 50%, transparent 58%) -30% 0 / 260% 100% no-repeat, var(--pri); filter: none; box-shadow: 0 16px 34px -14px rgb(233 200 131 / .95); } a.pcard:hover, a.stg-c:hover, .tiles .row:hover { transform: translateY(-3px); } }
 .btn:active, .ic:active, .chip:active, a.stg-c:active { transform: scale(.97); transition-duration: .1s; filter: none; }
 .body.enter { animation: none; }
@@ -405,23 +413,23 @@ body:has(.gate)::before { background: linear-gradient(to left, rgb(7 13 10 / 0) 
   ::view-transition { pointer-events: none; } ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; } ::view-transition-new(root) { animation: vfade .42s cubic-bezier(.35,0,.25,1) both; }
   .side { view-transition-name: side; } .vt-theme .side { view-transition-name: none; } .vt-theme::view-transition-new(root) { animation: none; }
   ::view-transition-group(side) { animation: none; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); } ::view-transition-old(side) { display: none; } ::view-transition-new(side) { animation: none; mix-blend-mode: normal; } ::view-transition-new(side):only-child { animation: vfade .42s ease both; }
-  @media (min-width: 900px) { ::view-transition-group(side) { border-radius: var(--rt); } }
-  .rise { animation: rise .7s cubic-bezier(.22,1,.3,1) calc(var(--i, 0) * 45ms) backwards; } .rowin { animation: rowin .55s cubic-bezier(.22,1,.3,1) calc(var(--i, 0) * 45ms + 90ms + var(--n, 0) * 24ms) backwards; }
-  .enter .scn > * { animation: rise .8s cubic-bezier(.22,1,.3,1) backwards; } .enter .scn > :nth-child(2) { animation-delay: 70ms; } .enter .scn > :nth-child(3) { animation-delay: 130ms; } .enter .scn > :nth-child(n+4) { animation-delay: 190ms; }
-  .enter .scn .stg-c, .enter .stg .stg-c { animation: glide .9s cubic-bezier(.22,1,.3,1) .25s backwards; } .enter .scn .stg-c + .stg-c, .enter .stg .stg-c.b { animation-delay: .36s; } .enter .scn .stg-c:nth-child(3) { animation-delay: .47s; }
-  .scene::before { transform: translate(var(--dx, 0), var(--dy, 0)) scale(1.025); transition: transform 1.2s cubic-bezier(.22,1,.3,1); } .enter > .scene::before { animation: scene 1.4s cubic-bezier(.22,1,.3,1) backwards; }
+  @media (min-width: 900px) { ::view-transition-group(side) { border-radius: var(--rt); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  .rise { animation: rise .49s var(--glide) calc(var(--i, 0) * 45ms) backwards; } .rowin { animation: rowin .385s var(--glide) calc(var(--i, 0) * 45ms + 90ms + var(--n, 0) * 24ms) backwards; }
+  .enter .scn > * { animation: rise .56s var(--glide) backwards; } .enter .scn > :nth-child(2) { animation-delay: 70ms; } .enter .scn > :nth-child(3) { animation-delay: 130ms; } .enter .scn > :nth-child(n+4) { animation-delay: 190ms; }
+  .enter .scn .stg-c, .enter .stg .stg-c { animation: glide .63s var(--glide) .25s backwards; } .enter .scn .stg-c + .stg-c, .enter .stg .stg-c.b { animation-delay: .36s; } .enter .scn .stg-c:nth-child(3) { animation-delay: .47s; }
+  .scene::before { transform: translate(var(--dx, 0), var(--dy, 0)) scale(1.025); transition: transform .84s var(--glide); } .enter > .scene::before { animation: scene .98s var(--glide) backwards; }
   /* one pass of light over the gold */
   .enter > .scene::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 44%, rgb(255 232 180 / .2) 50%, transparent 56%); mix-blend-mode: screen; animation: pass 1.9s cubic-bezier(.4,0,.2,1) .35s both; }
   /* a page that comes through a dissolve is already there: it only settles into its place, and no light passes over it */
-  .enter.via > .scene::before { animation: settle-s 1.2s cubic-bezier(.22,1,.3,1) backwards; } .enter.via > .scene::after { content: none; }
-  .enter.via .scn > *, .via .rise { animation: settle .75s cubic-bezier(.22,1,.3,1) calc(var(--i, 0) * 26ms) backwards; } .via .rowin, .enter.via .stg-c.stg-c { animation: none; }
+  .enter.via > .scene::before { animation: settle-s .84s var(--glide) backwards; } .enter.via > .scene::after { content: none; }
+  .enter.via .scn > *, .via .rise { animation: settle .525s var(--glide) calc(var(--i, 0) * 26ms) backwards; } .via .rowin, .enter.via .stg-c.stg-c { animation: none; }
   /* the charts draw themselves */
   .enter .gspark, .enter .spark, .enter .mkch svg { animation: draw 1.3s cubic-bezier(.4,0,.1,1) .3s backwards; } .enter .tl > i { animation: pop .5s cubic-bezier(.22,1.6,.4,1) 1.35s backwards; }
   .enter .gb i { transform-origin: bottom; animation: grow .8s cubic-bezier(.22,1,.3,1) calc(.25s + var(--k, 0) * 38ms) backwards; } .enter .fd-bar i, .enter .owed .split i { transform-origin: right; animation: widen .9s cubic-bezier(.22,1,.3,1) .35s backwards; }
   .enter .arcs circle:not(.bg) { animation: arc 1.3s cubic-bezier(.4,0,.1,1) .35s backwards; } .enter .today .gt > i::before { transform-origin: right; animation: widen 1s cubic-bezier(.22,1,.3,1) .45s backwards; } .enter .today .gt > i::after { animation: vfade .5s ease 1.1s backwards; }
   /* the light leaves a word at once and darkens the next one only when it gets there */
   @media (min-width: 900px) { .side .snav a, .side .snav a svg { transition: background-color .28s, color 0s; } .side .snav a.on, .side .snav a.on svg { transition: background-color .28s, color .12s .1s; } }
-  .lens::before { animation: turn 18s linear infinite; }
+  .lens::before { animation: turn 18s steps(540) infinite; } /* thirty steps a second, half a dot each */
   /* what opens, opens; what closes, closes */
   @media (min-width: 900px) { .side .sg .sgi { height: auto; transition: height .38s cubic-bezier(.22,1,.3,1), visibility .38s; } .side .sg.shut .sgi { height: 0; visibility: hidden; } .side .sg:is(.shut, .mv) .sgi { overflow: hidden; } } /* only the side menu folds: on a phone the same groups are the bar's tabs */
   .side .sgrp.d::after { transition: transform .35s cubic-bezier(.22,1,.3,1); }

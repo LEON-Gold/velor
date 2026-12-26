@@ -7,7 +7,7 @@ import * as FD from "./fi-d.js?v=3";
 import * as FE from "./fi-e.js?v=4";
 import { HELP, helpKey } from "./help.js?v=8";
 import * as CH from "./charts.js?v=3";
-import { turn, turning, turnTheme, arrive, keepPlace, takePlace, fold, pressedIn, ready, sway, gone } from "./motion.js?v=2";
+import { turn, turning, turnTheme, arrive, keepPlace, takePlace, fold, pressedIn, ready, sway, cut, gone } from "./motion.js?v=3";
 import { open as splash } from "./splash.js?v=1";
 import { mark, wordmark } from "./logo.js?v=1";
 import * as PS from "./paysvc.js?v=3";
@@ -146,7 +146,7 @@ function shell(title, body, o = {}) {
     ${o.noNav ? "" : `<button class="fab" data-act="newdoc" aria-label="سند جدید"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}`);
   hydratePhotos(m);
   if (animate) arrive();
-  takePlace(was); sway(); ready();
+  takePlace(was); cut(); sway(); ready();
   animate = false;
 }
 // a headline figure; it stands still (1.1.0): a number that counts up shows wrong amounts on the way
@@ -2151,7 +2151,7 @@ function helpView(open) {
   if (open) { const e = document.getElementById("h-" + open); if (e) e.scrollIntoView({ block: "start" }); }
 }
 
-export function render() { paint(); if ($(".gate")) sway(); }
+export function render() { paint(); if ($(".gate")) { cut(); sway(); } }
 function paint() {
   if (lockedUser) return; // the page under the lock stays as it is
   const h = location.hash || "#/";

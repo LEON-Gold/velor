@@ -29,8 +29,9 @@ export function turnTheme(set, from) {
 export function arrive() {
   if (still()) return; let k = 0;
   const up = e => { e.style.setProperty("--i", Math.min(k++, 9)); e.classList.add("rise"); $$(":scope > .list > .row, :scope > .row", e).slice(0, 12).forEach((r, n) => { r.style.setProperty("--n", n); r.classList.add("rowin"); }); };
-  const into = e => e.matches(".cols, .deck, .grid-cards, .mkgrid, .stack, form.stack, .inv-form") ? [...e.children].forEach(into) : k < 24 && up(e);
-  $$(".body > *").forEach(into);
+  const low = innerHeight + 40, L = []; // what stands below the window is not moved: nobody would see it, and a weak PC would still have to draw it
+  const into = e => e.matches(".cols, .deck, .grid-cards, .mkgrid, .stack, form.stack, .inv-form") ? [...e.children].forEach(into) : k < 24 && L.push(e);
+  $$(".body > *").forEach(into); L.filter(e => e.getBoundingClientRect().top < low).slice(0, 24).forEach(up);
 }
 
 /** where the lit item of the menu and of each row of tabs was before a repaint, so that the light slides to the new one */
@@ -66,20 +67,34 @@ export function ready() {
 
 /** the pendant of the big picture turns a little on its chain (css/sway-*.webm, laid exactly over the still); one element for the
     life of the page, so a repaint does not start it again. Phones, PCs that cannot play it and «کاهش حرکت» keep the still */
-let film = null;
+let film = null, tired = false;
+/** a PC that loses a third of the film's pictures only makes it stutter: there the still, which is the same picture, stays */
+const tire = () => { const q = film?.isConnected && !film.paused && film.getVideoPlaybackQuality?.(); if (q && q.totalVideoFrames > 48 && q.droppedVideoFrames > q.totalVideoFrames / 3) { tired = true; film.classList.remove("on"); film.pause(); } };
 export function sway() {
   const home = $(".page:has(.deck)"), host = home || ($(".gate") && $("#main"));
-  if (!host || calm.matches || !(home ? wideQ : midQ).matches) { if (film) { film.pause(); film.away = true; } return; }
+  if (!host || tired || calm.matches || !(home ? wideQ : midQ).matches) { if (film) { film.pause(); film.away = true; } return; }
   const src = `css/sway-${home && document.documentElement.dataset.theme === "light" ? "light" : "dark"}.webm`;
   if (!film) {
     film = Object.assign(document.createElement("video"), { className: "sway", muted: true, loop: true, playsInline: true, tabIndex: -1 }); film.setAttribute("aria-hidden", "true");
-    film.addEventListener("playing", () => film.classList.add("on"));
+    film.addEventListener("playing", () => { film.classList.add("on"); clearTimeout(film.look); film.look = setTimeout(tire, 6000); });
   }
   if (film.dataset.src !== src) { film.classList.remove("on"); film.dataset.src = src; film.src = src; }
   if (film.away) { film.away = false; film.currentTime = 0; } // back on the page: it starts from the still picture under it
   host.prepend(film); film.play().catch(() => {});
 }
-document.addEventListener("visibilitychange", () => { if (film?.isConnected) document.hidden ? film.pause() : film.play().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (film?.isConnected) document.hidden ? film.pause() : tired || film.play().catch(() => {}); });
+
+/** the panes of the home page and of the first page show a piece of a picture that is out of focus already (css/stage-soft*.webp): where
+    each one stands on it. offsetLeft and offsetTop, because a pane that is still arriving is not in its place yet */
+const at = e => { let x = 0, y = 0; for (; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
+let seen = null; const size = new ResizeObserver(() => cut());
+export function cut() {
+  const deck = wideQ.matches && $(".deck"), host = deck || (midQ.matches && $(".gate")); if (!host) return; const bar = (innerWidth - document.documentElement.clientWidth) / 2;
+  $$(deck ? ".deck .card, .deck .stg-c, .warnc, .side" : ".gate .card").map(e => [e, ...at(e)]).forEach(([e, x, y]) => { e.style.setProperty("--gx", x + bar + "px"); e.style.setProperty("--gy", y + (deck && e.matches(".side") ? scrollY : 0) + "px"); });
+  if (seen !== host) { size.disconnect(); size.observe(seen = host); size.observe(document.documentElement); }
+}
+let roll = 0; // the menu stands still while the page behind it moves
+addEventListener("scroll", () => { if (!roll && wideQ.matches && $(".deck")) roll = requestAnimationFrame(() => { roll = 0; const s = $(".side"); if (s) s.style.setProperty("--gy", s.offsetTop + scrollY + "px"); }); }, { passive: true });
 
 /** a dialog leaves in its own time (its way out is in css/velvet.css) and only then goes out of the page */
 export const gone = d => still() ? d.remove() : setTimeout(() => d.remove(), 320);
