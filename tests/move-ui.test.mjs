@@ -1,7 +1,7 @@
 // The shop moves from the site to the Windows program (2026-12-26): two devices work online, the second makes the backup, and a
 // fresh PC starts from that file. Everything must be there, also the pictures the second device never opened.
 // SAVE=desktop/tests/from-site.json keeps the file the second device made: the test on real Windows starts a fresh PC from it.
-// node tests/move-ui.test.mjs   (Chrome; ports 8951–8955 / 9551–9555). Invented data; a stand-in plays GitHub.
+// node tests/move-ui.test.mjs   (Chrome; ports 8951–8956 / 9551–9556). Invented data; a stand-in plays GitHub.
 import fs from "node:fs"; import http from "node:http"; import os from "node:os"; import path from "node:path";
 import { open, check, T, set, login } from "./harness.mjs";
 const files = new Map(); let n = 0, photosOff = false;
@@ -17,7 +17,7 @@ const gh = http.createServer(async (q, r) => {
   let b = ""; for await (const c of q) b += c; const j = JSON.parse(b); if (f && j.sha !== f.sha) { r.writeHead(409, H); return r.end("{}"); }
   const s = "s" + (++n); files.set(m[1], { sha: s, b64: j.content }); r.writeHead(200, H); r.end(JSON.stringify({ content: { sha: s } })); }).listen(8954);
 const ONLINE = { before: "delete window.vellorDesktop; delete window.__TAURI__; localStorage.setItem('vellor.testApi','http://127.0.0.1:8954/repo'); window.showSaveFilePicker=async()=>({createWritable:async()=>{let b;return{write:async x=>{b=x},close:async()=>{window.__f=await b.text()}}}});" };
-const [X, Y, Z, Z2] = await Promise.all([open({ port: 8951, csp: false }), open({ port: 8952, csp: false }), open({ port: 8953 }), open({ port: 8955 })]);
+const [X, Y, Z, Z2, W] = await Promise.all([open({ port: 8951, csp: false }), open({ port: 8952, csp: false }), open({ port: 8953 }), open({ port: 8955 }), open({ port: 8956, csp: false })]);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vellor-move-")), inside = "!!document.querySelector('.side')", idle = "__vellor.DB.info().waiting===0&&__vellor.DB.info().status==='ok'";
 // all records the way the file must carry them (the time stamps of a restore are new)
 const all = "const D=__vellor.DB,o={};for(const c of D.COLS)o[c]=D.all(c).map(({u,...r})=>r).sort((a,b)=>a.id<b.id?-1:1);return JSON.stringify(o)";
@@ -40,6 +40,11 @@ try {
   const r1 = await press(), txt = r1.txt; check("with the internet back: «پشتیبان ذخیره شد», no more warning", /پشتیبان ذخیره شد$/.test(r1.said.trim()) && !/عکس در آخرین/.test(r1.page), r1.said); const J = JSON.parse(txt), used = Object.values(J.data.products).map(p => p.photo).concat(Object.values(J.data.parties).filter(p => !p.del).map(p => p.idPhoto));
   check("the backup has every picture in use, though this device never opened one", used.length === 2 && used.every(id => (J.photos[id] || "").length > 100), used.map(id => (J.photos[id] || "").length).join());
   const F = path.join(dir, "vellor-1405-10-05.json"); fs.writeFileSync(F, txt); if (process.env.SAVE) fs.writeFileSync(process.env.SAVE, txt);
+  // a device that cannot keep a picture (a private Safari window, a full phone): it is shown all the same, and goes into the backup
+  const N = await W.win("#join=good-key", { before: ONLINE.before + "{const o=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(v,...a){if(v instanceof Blob)throw new DOMException('no room','QuotaExceededError');return o.call(this,v,...a)}}" });
+  await N.ready("!!document.getElementById('lg')"); await N(login("مدیر", "Vellor1405")); await N.ready(inside); await N.ready("!!__vellor.DB.get('products','G1')"); await N.go("#/product/G1", 500);
+  check("a device that cannot keep pictures still shows them", await N.ready("[...document.images].some(i=>i.src.startsWith('blob:')&&i.naturalWidth===40)"));
+  const nb = await N("const b=await __vellor.DB.exportAll();return [b.missing,Object.keys(JSON.parse(await b.text()).photos).sort().join()]"); check("…and its backup has them", nb[0] === 0 && used.every(id => nb[1].includes(id)), nb.join(" / "));
   // a fresh PC with the Windows program
   const P = await Z.win(); check("the program on a new PC offers to start from a backup", await P("return !!document.getElementById('imp0')")); await P.file("#imp0", F); await P.ready("!!document.getElementById('lg')");
   await P(login("مدیر", "Vellor1405")); check("the same name and password open it", await P.ready(inside));
@@ -50,6 +55,6 @@ try {
   const again = JSON.parse(await P("return await (await __vellor.DB.exportAll()).text()")); check("the program's own backup has the pictures too", used.every(id => again.photos[id] === J.photos[id]));
   // a file of 1.1.1 or older, without the pictures, says so when it is brought in
   const Q = await Z2.win(); await Q.ready("!!document.getElementById('imp0')"); fs.writeFileSync(F, JSON.stringify({ ...J, photos: {} })); await Q.file("#imp0", F); check("an incomplete file: the program says two pictures were not in it", await Q.ready("/۲ عکس در این فایل نبود/.test(document.getElementById('toast')?.innerText||'')"));
-  check("the program sent nothing outside", !Z.outside.length, Z.outside.join()); check("no page errors", ![...X.errors, ...Y.errors, ...Z.errors].length, [...X.errors, ...Y.errors, ...Z.errors].join(" | "));
+  check("the program sent nothing outside", !Z.outside.length, Z.outside.join()); check("no page errors", ![...X.errors, ...Y.errors, ...Z.errors, ...W.errors].length, [...X.errors, ...Y.errors, ...Z.errors, ...W.errors].join(" | "));
 } catch (e) { check("the run", false, e.stack); }
-gh.close(); fs.rmSync(dir, { recursive: true, force: true }); for (const o of [X, Y, Z2]) o.stop(); Z.end();
+gh.close(); fs.rmSync(dir, { recursive: true, force: true }); for (const o of [X, Y, Z2, W]) o.stop(); Z.end();

@@ -149,7 +149,9 @@ export async function addPhoto(file) {
 async function fetchPhoto(id) {
   if (!key()) return null;
   try { const r = await fetch(`${API}/contents/photos/${id}.jpg?ref=${CFG.branch}`, { headers: headers({ Accept: "application/vnd.github.raw" }), signal: AbortSignal.timeout(20000) });
-    if (!r.ok) return null; const b = new Blob([await r.blob()], { type: "image/jpeg" }); await tx("photos", "readwrite", s => s.put(b, id)); return b; } catch { return undefined; }
+    if (!r.ok) return null; const b = new Blob([await r.blob()], { type: "image/jpeg" });
+    try { await tx("photos", "readwrite", s => s.put(b, id)); } catch {} // a private Safari window or a full phone cannot keep it: still shown, and still put in the backup
+    return b; } catch { return undefined; }
 }
 /** the pictures the present records point at that are not on this device */
 export async function photosAway() {
@@ -252,9 +254,10 @@ export const info = () => ({ status, lastSync, waiting: pending.size + pendingPh
 /** the whole shop in one file. Pictures this device never opened are fetched first (2026-12-26: they were left out without a
  *  word); the ones that could not be fetched are counted in `missing` of the returned blob, so the page can say so */
 export async function exportAll() {
-  const away = key() ? await photosAway() : [];
-  while (away.length) if ((await Promise.all(away.splice(0, 6).map(fetchPhoto))).every(b => b === undefined)) break; // no internet: do not try them all
-  const missing = (await photosAway()).length, photos = {}; for (const id of await tx("photos", "readonly", s => s.getAllKeys())) photos[id] = await blobB64(await tx("photos", "readonly", s => s.get(id)));
+  const away = key() ? await photosAway() : [], photos = {};
+  while (away.length) { const ids = away.splice(0, 6), L = await Promise.all(ids.map(fetchPhoto)); for (let i = 0; i < ids.length; i++) if (L[i]) photos[ids[i]] = await blobB64(L[i]);
+    if (L.every(b => b === undefined)) break; } // no internet: do not try them all
+  const missing = (await photosAway()).filter(id => !photos[id]).length; for (const id of await tx("photos", "readonly", s => s.getAllKeys())) photos[id] = await blobB64(await tx("photos", "readonly", s => s.get(id)));
   return Object.assign(new Blob([JSON.stringify({ app: "vellor", v: 1, at: new Date().toISOString(), data, photos })], { type: "application/json" }), { missing });
 }
 /* a backup file can come from anywhere, so only what the app itself writes is taken from it (security, 2026-12-25): known
