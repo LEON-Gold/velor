@@ -12,9 +12,15 @@ export const pressedIn = e => performance.now() - pressT < 400 && press instance
 /** one page dissolves into the next (css/velvet.css): the menu is lifted out and stands still, and the new page is whole from its
     first frame, so nothing goes dark on the way. `turning` is true while the new page is being built */
 export let turning = false;
+/** a PC that shows fewer than 24 pictures a second while pages change, twice in a row, would only jerk: from then on, until the program is
+    opened again, a page dissolves without its panes settling (1), and if that is too much as well it is simply there (2) */
+let less = 0, slow = 0;
+const pace = async t => { try { await t.ready; } catch { return; } let n = 0, on = true; const t0 = performance.now(), tick = () => { n++; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  try { await t.finished; } catch {} on = false; const s = (performance.now() - t0) / 1000; if (document.hidden || s < .2) return;
+  slow = n / s < 24 ? slow + 1 : 0; if (slow > 1) { slow = 0; less++; document.documentElement.classList.add("lite"); } };
 export function turn(paint) {
-  if (!document.startViewTransition || still() || $("dialog[open]") || document.body.classList.contains("printing") || /^#\/print/.test(location.hash)) return paint();
-  const t = document.startViewTransition(() => { turning = true; try { paint(); } finally { turning = false; } }); t.updateCallbackDone.catch(reportError); t.ready.catch(() => {}); t.finished.catch(() => {});
+  if (less > 1 || !document.startViewTransition || still() || $("dialog[open]") || document.body.classList.contains("printing") || /^#\/print/.test(location.hash)) return paint();
+  const t = document.startViewTransition(() => { turning = true; try { paint(); } finally { turning = false; } }); t.updateCallbackDone.catch(reportError); t.ready.catch(() => {}); t.finished.catch(() => {}); pace(t);
 }
 /** light or dark spreads from the button that was pressed */
 export function turnTheme(set, from) {

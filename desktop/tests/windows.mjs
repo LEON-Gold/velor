@@ -130,8 +130,8 @@ try {
     await go("#/log"); const quiet = await rest(5); await go("#/"); const now = await rest(8);
     const film = await app("const v=document.querySelector('.sway'),q=v&&v.getVideoPlaybackQuality();return q?[q.totalVideoFrames,q.droppedVideoFrames,v.paused].join('/'):'none'");
     await app("const s=document.createElement('style');s.id='was';s.textContent='body:has(.deck) :is(.deck .card,.warnc,.side){background:var(--glass),var(--glass-deep)!important;backdrop-filter:blur(22px)!important}.deck .stg-c{backdrop-filter:blur(10px)!important}.lens::before{animation-timing-function:linear!important}';document.head.append(s)"); const was = await rest(8);
-    await app("document.getElementById('was').remove()"); const turns = async () => { const a = cpu(); for (const h of ["#/parties", "#/till", "#/inv/new", "#/"]) { await go(h); await sleep(600); } return +((cpu() - a) / 4).toFixed(2); }, turn = await turns();
-    console.log(`weight: at rest on an ordinary page ${quiet}%, on the home page ${now}% (2.1.0's blur: ${was}%), a page change ${turn} s of processor, film shown/lost/stopped ${film}`);
+    await app("document.getElementById('was').remove()"); const turns = async () => { const a = cpu(); for (const h of ["#/parties", "#/till", "#/inv/new", "#/"]) { await go(h); await sleep(600); } return +((cpu() - a) / 4).toFixed(2); }, turn = await turns(), lite = await app("return document.documentElement.classList.contains('lite')");
+    console.log(`weight: at rest on an ordinary page ${quiet}%, on the home page ${now}% (2.1.0's blur: ${was}%), a page change ${turn} s of processor, film shown/lost/stopped ${film}, too slow for all of it: ${lite}`);
     check("the film was there while it was measured", /^\d+\//.test(film) && parseInt(film) > 0, film); check("the home page at rest is lighter than with the live blur of 2.1.0", now < was, `${now}% / ${was}%`); check("an ordinary page at rest does nothing", quiet < 10, quiet + "%");
     await app.send("Emulation.setEmulatedMedia", { features: [] }); await app.send("Emulation.clearDeviceMetricsOverride"); }
 
