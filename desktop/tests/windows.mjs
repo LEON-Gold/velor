@@ -125,13 +125,15 @@ try {
 
   // ---------- how heavy the look is on a PC without a graphics card (this machine has none): the share of one core, and the same with 2.1.0's live blur put back ----------
   { const cpu = () => +ps("(Get-Process msedgewebview2,vellor -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum").trim().replace(",", "."), rest = async s => { await sleep(3000); const a = cpu(), t = Date.now(); await sleep(s * 1000); return Math.round((cpu() - a) / (Date.now() - t) * 1e5); };
-    await app.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await go("#/log"); const quiet = await rest(5); await go("#/"); const now = await rest(8);
+    await app.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await app.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] }); // a Windows Server has its movements off, an ordinary PC does not
+    await go("#/log"); const quiet = await rest(5); await go("#/"); const now = await rest(8);
     const film = await app("const v=document.querySelector('.sway'),q=v&&v.getVideoPlaybackQuality();return q?[q.totalVideoFrames,q.droppedVideoFrames,v.paused].join('/'):'none'");
     await app("const s=document.createElement('style');s.id='was';s.textContent='body:has(.deck) :is(.deck .card,.warnc,.side){background:var(--glass),var(--glass-deep)!important;backdrop-filter:blur(22px)!important}.deck .stg-c{backdrop-filter:blur(10px)!important}.lens::before{animation-timing-function:linear!important}';document.head.append(s)"); const was = await rest(8);
     await app("document.getElementById('was').remove()"); const turns = async () => { const a = cpu(); for (const h of ["#/parties", "#/till", "#/inv/new", "#/"]) { await go(h); await sleep(600); } return +((cpu() - a) / 4).toFixed(2); }, turn = await turns();
     console.log(`weight: at rest on an ordinary page ${quiet}%, on the home page ${now}% (2.1.0's blur: ${was}%), a page change ${turn} s of processor, film shown/lost/stopped ${film}`);
-    check("the home page at rest is lighter than with the live blur of 2.1.0", now < was, `${now}% / ${was}%`); check("an ordinary page at rest does nothing", quiet < 10, quiet + "%");
-    await app.send("Emulation.clearDeviceMetricsOverride"); }
+    check("the film was there while it was measured", /^\d+\//.test(film) && parseInt(film) > 0, film); check("the home page at rest is lighter than with the live blur of 2.1.0", now < was, `${now}% / ${was}%`); check("an ordinary page at rest does nothing", quiet < 10, quiet + "%");
+    await app.send("Emulation.setEmulatedMedia", { features: [] }); await app.send("Emulation.clearDeviceMetricsOverride"); }
 
   // ---------- closing ----------
   await party("سارا نوری"); x(); await sleep(2000); screen("5-close");
