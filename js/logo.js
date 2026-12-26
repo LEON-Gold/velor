@@ -1,0 +1,6 @@
+// The shop's own mark and word (2026-12-25), drawn from circles for this shop: «و» folded inside a coin, with a ring at its heart.
+// «ولور» is built from the same ring and tail. The colour comes from the page (fill: currentColor).
+const MARK = "M83.56 -99.59A130 130 0 1 1 -128.03 22.57A120.33 120.33 0 0 0 49.09 49.74A86 86 0 1 1 83.56 -99.59zM-31.43 -24.51a52 52 0 1 0 104 0a52 52 0 1 0 -104 0zM83.56 -99.59A130 130 0 0 0 -129.32 -13.3A106.33 106.33 0 0 0 -31.79 62.99A100 100 0 1 1 83.56 -99.59z";
+const WORD = "M-120 -60a60 60 0 1 1 120 0a60 60 0 1 1 -120 0zM-97 -64a30 30 0 1 0 60 0a30 30 0 1 0 -60 0zM0 -60A118 118 0 0 1 -154.46 52.22A110 110 0 0 0 -30 -30L-54 -20L0 -60zM-160 -214L-160 -46A46 46 0 0 1 -206 0L-260 0L-260 -27L-204 -27A14 14 0 0 0 -190 -41L-190 -198zM-318 -60a60 60 0 1 1 120 0a60 60 0 1 1 -120 0zM-295 -64a30 30 0 1 0 60 0a30 30 0 1 0 -60 0zM-198 -60A118 118 0 0 1 -352.46 52.22A110 110 0 0 0 -228 -30L-252 -20L-198 -60zM-338 -82L-338 -60A118 118 0 0 1 -492.46 52.22A110 110 0 0 0 -368 -54L-368 -68z";
+export const mark = (cls = "") => `<svg class="emb ${cls}" viewBox="-134 -134 268 268" role="img" aria-label="ولور"><path d="${MARK}"/></svg>`;
+export const wordmark = (cls = "") => `<svg class="wordm ${cls}" viewBox="-496.46 -218 500.46 282" role="img" aria-label="ولور"><path d="${WORD}"/></svg>`;

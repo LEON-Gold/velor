@@ -617,7 +617,7 @@ body { font-size: 15px; letter-spacing: 0; -webkit-font-smoothing: antialiased; 
 .lgf { gap: 6px; }
 .lgf input { min-height: 50px; }
 .pw { position: relative; display: block; }
-.pw input { padding-inline-start: 46px; letter-spacing: .25em; direction: ltr; text-align: right; }
+.pw > input[name] { padding-right: 48px; letter-spacing: .25em; direction: ltr; text-align: right; }
 .pw .eye { position: absolute; inset-inline-start: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 10px; }
 .pw .eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pw .eye.on { color: var(--accent); }

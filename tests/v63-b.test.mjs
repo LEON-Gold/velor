@@ -63,7 +63,7 @@ async function device(origin, hash = "", fresh) { // fresh: a browser of its own
   f.size = (w, mobile) => send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile }, sessionId);
   f.shot = async (file, vp) => { const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: !vp }, sessionId); fs.writeFileSync(file, Buffer.from(r.result.data, "base64")); }; return f;
 }
-const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
+const T = ms => `await new Promise(r=>setTimeout(r,${ms}));{const t0=Date.now();while(document.documentElement.matches(":active-view-transition")&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));}`; // and until one page has given way to the next
 const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}`;
 const nav = h => `location.hash=${JSON.stringify(h)};` + T(750);
 const text = "return document.getElementById('main').innerText";
@@ -101,17 +101,17 @@ try {
   check("#10 tapping a row opens that invoice", link === "#/inv/" + ids.c, link);
 
   // #11b «فاکتور بزن» on the product page
-  const bt = await A(nav("#/product/" + ids.pr) + "const a=document.querySelector('.prq a.btn.pri');return a&&a.innerText.trim()==='فاکتور بزن'&&a.getAttribute('href')");
+  const bt = await A(nav("#/product/" + ids.pr) + "const a=document.querySelector('.scn .quick a.btn.pri');return a&&a.innerText.trim()==='فاکتور بزن'&&a.getAttribute('href')");
   check("#11b product page has «فاکتور بزن» → new invoice with this product's first model in stock", bt === "#/inv/new?product=" + ids.pr + "&variant=v1", bt);
   const rows = await A("return [...document.querySelectorAll('.models .row a.btn')].map(a=>a.innerText.trim()+' '+a.getAttribute('href'))");
   check("#11b each model row has its own «فاکتور بزن» with that model", rows.join() === ["فاکتور بزن #/inv/new?product=" + ids.pr + "&variant=v1", "فاکتور بزن #/inv/new?product=" + ids.pr + "&variant=v2"].join(), JSON.stringify(rows));
-  const b2 = await A(nav("#/product/" + ids.p2) + "return document.querySelector('.prq a.btn.pri').getAttribute('href')");
+  const b2 = await A(nav("#/product/" + ids.p2) + "return document.querySelector('.scn .quick a.btn.pri').getAttribute('href')");
   check("#11b when the first model is out of stock the main button takes the next one in stock", b2 === "#/inv/new?product=" + ids.p2 + "&variant=b", b2);
   const r2 = await A("document.querySelectorAll('.models .row a.btn')[1].click();" + T(1000) + "const r=document.querySelector('[data-s=sale][name=prod]');return {v:r&&r.value,w:(document.querySelector('[data-s=sale][name=weight]')||{}).value}");
   check("#11b a model row's button opens the invoice with that model", r2.v === ids.p2 + "|b" && /۵[٫.]?۶|5\.6/.test(r2.w || ""), JSON.stringify(r2));
   await A(nav("#/product/" + ids.pr));
   await shot(A, "product");
-  const f1 = await A(`document.querySelector('.prq a.btn.pri').click();` + T(1000)
+  const f1 = await A(`document.querySelector('.scn .quick a.btn.pri').click();` + T(1000)
     + "const r=[...document.querySelectorAll('[data-s=sale][name=prod]')];return {n:r.length,v:r[0]&&r[0].value,d:(document.querySelector('[data-s=sale][name=desc]')||{}).value,w:(document.querySelector('[data-s=sale][name=weight]')||{}).value}");
   check("#11b the new invoice opens with one sale row of that product (first model)", f1.n === 1 && f1.v === ids.pr + "|v1" && /انگشتر نمونه/.test(f1.d || "") && /۲[٫.]?۴|2\.4/.test(f1.w || ""), JSON.stringify(f1));
   await shot(A, "invoice-from-product");

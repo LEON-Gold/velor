@@ -61,7 +61,7 @@ async function device(origin, hash = "", fresh) { // fresh: a browser of its own
     if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || "eval failed"); return r.result.result.value; };
   f.size = (w, mobile) => send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile }, sessionId); return f;
 }
-const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
+const T = ms => `await new Promise(r=>setTimeout(r,${ms}));{const t0=Date.now();while(document.documentElement.matches(":active-view-transition")&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));}`; // and until one page has given way to the next
 const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}`;
 const click = sel => `document.querySelector(${JSON.stringify(sel)}).click();`;
 const nav = h => `location.hash=${JSON.stringify(h)};` + T(750);

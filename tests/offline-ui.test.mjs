@@ -52,7 +52,7 @@ async function device() { // a browser of its own, like a new Windows PC
   return f;
 }
 const SHOTS = process.env.SHOTS;
-const T = ms => `await new Promise(r=>setTimeout(r,${ms}));`;
+const T = ms => `await new Promise(r=>setTimeout(r,${ms}));{const t0=Date.now();while(document.documentElement.matches(":active-view-transition")&&Date.now()-t0<3000)await new Promise(r=>setTimeout(r,20));}`; // and until one page has given way to the next
 const set = (sel, v) => `{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))}`;
 const text = "return document.getElementById('main').innerText";
 

@@ -79,10 +79,11 @@ try {
   install(NEW);
   const v = ps(`(Get-Item '${EXE()}').VersionInfo.ProductVersion`); check(`installed over it: version ${VERSION}`, v.startsWith(VERSION), v);
   fs.mkdirSync(STICK, { recursive: true }); fs.mkdirSync(PICK, { recursive: true });
-  await start(); check("opened, it asks for a password", await app("return !!document.querySelector('#lg') && !document.querySelector('.side')")); await app.shot("0-sign-in"); await login();
+  await start(); await sleep(700); await app.shot("0-opening"); check("the opening screen leaves by itself", await until(() => app("return !document.getElementById('splash') && !document.documentElement.classList.contains('sp')"), 15000)); check("opened, it asks for a password", await app("return !!document.querySelector('#lg') && !document.querySelector('.side')")); await app.shot("0-sign-in"); await login();
   check("the data of 1.0.0 is still there", (await names()) === "مریم احمدی", await names());
   check("the new screens are the ones shown, not old saved files", await app("return typeof window.vellorClose === 'function'"));
-  await sleep(1000); await app.shot("1-home"); screen("1-screen"); await go("#/inv/new"); await app.shot("1-new-invoice"); await go("#/");
+  await sleep(1000); await app.shot("1-home"); screen("1-screen");
+  for (const h of ["#/invoices", "#/till", "#/"]) console.log("info", h, "ms per frame while the page changes:", await app(`const L=[];let p=performance.now();const t=p;location.hash=${JSON.stringify(h)};await new Promise(r=>{const f=()=>{const n=performance.now();L.push(n-p);p=n;n-t<700?requestAnimationFrame(f):r()};requestAnimationFrame(f)});L.sort((a,b)=>a-b);return 'half under '+L[L.length>>1].toFixed(0)+', longest '+L.at(-1).toFixed(0)+', frames '+L.length+';'`)); await go("#/inv/new"); await app.shot("1-new-invoice"); await go("#/");
   check("the help page says which version this is", (await go("#/help")).includes("نسخه‌ی " + VERSION.replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]).replaceAll(".", "٫"))); await go("#/");
 
   // ---------- one invoice, printing ----------
